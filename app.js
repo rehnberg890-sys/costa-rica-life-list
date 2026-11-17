@@ -697,7 +697,7 @@
           <span class="tax">${[s.order, s.family && `${s.family}${s.familyEn ? ' (' + s.familyEn + ')' : ''}`].filter(Boolean).map(esc).join(' › ')}</span>
           <div class="tags">${s.ext ? '<span class="tag ext">Extinct</span>' : ''}${s.u ? '<span class="tag unconf">Unconfirmed</span>' : ''}${s.ed ? `<span class="tag ed-${s.ed.c}">${EDIBLE_TAG[s.ed.c]}</span>` : ''}${s.add ? `<span class="tag added">${ADD_TAG[s.add]}</span>` : ''}${est}${iucn}${s.list ? '<span class="tag">On iNat Costa Rica checklist</span>' : ''}</div>
           ${s.u ? `<p class="unconf-note">${esc(UNCONF_NOTE[s.u])}</p>` : ''}
-          ${s.note ? `<p class="list-note">${esc(s.note)}${s.ref ? ` <a href="${esc(s.ref.url)}" target="_blank" rel="noopener">${esc(s.ref.authors)}</a>` : ''}</p>` : ''}
+          ${s.note ? `<p class="list-note">${esc(s.note)}${s.ref ? (s.ref.url ? ` <a href="${esc(s.ref.url)}" target="_blank" rel="noopener">${esc(s.ref.authors)}</a>` : ` ${esc(s.ref.authors)}`) : ''}</p>` : ''}
           <div class="seen-box" id="seenBox"></div>
           <button class="btn ask-btn server-only" id="askAbout">Ask: where &amp; when to see it</button>
         </div>
