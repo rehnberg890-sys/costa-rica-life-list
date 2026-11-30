@@ -63,6 +63,9 @@ select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radiu
 .end .big{font-size:clamp(56px,14vw,96px);font-weight:700;color:var(--leaf);line-height:1}
 .missed{text-align:left;margin-top:18px}
 .missed li{margin:4px 0}
+.mist{margin-top:10px;font-size:15px;color:var(--mute)}
+.mist .btn{background:var(--tan)}
+.linkbtn{background:none;border:0;padding:8px 4px;font:inherit;font-size:14px;color:var(--mute);text-decoration:underline;cursor:pointer;min-height:44px}
 .hide{display:none!important}
 .note{font-size:13px;color:var(--mute);margin-top:28px}
 @media(max-width:560px){.choices,.opts{grid-template-columns:minmax(0,1fr)}}
@@ -89,6 +92,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radiu
    <label>Difficulty<select id="diff"><option value="normal">Normal: same group (vipers, boas…)</option><option value="hard">Hard: same genus first</option></select></label>
   </div>
   <div class="row"><button class="btn" id="go" disabled>Start</button></div>
+  <div class="row mist hide" id="mistrow"></div>
  </section>
 
  <section id="game" class="hide">
@@ -311,6 +315,24 @@ function groupOf(t){
  for(const [id,g] of GROUP_IDS)if(a.includes(id))return g;
  return "colubrid";
 }
+// Extra photos: each species rotates through its main photo and up to 3 more of iNaturalist's featured photos.
+// These photo ids were checked by eye on 2026-11-30 and are skipped because the snake is hard to see (dark, tiny, hidden, or in a hand).
+const PHOTO_BLOCK=new Set([333482594,466901438,592517162,27392802,400119819,7957709,90011513,54575531,54423754,261379052,353869147,9079937,26540118,4160849,212744485,17860136,12887219,17860115,607062543,9426557,347597586,88138654,13532777,28429183,695992418,271154832,58910256,617738833,3807396,22740391,63760585,82816,769176030,769175978,93728375,13251530,23675284,17587198,12489911,167746,354243,364832052,284784160,65461,167386761,113823254,553874470,245544715,28876972,109052751,57780204,256925691,358997268,161878261,1714972,329036847,499766090,104336187,609144222,2255700,189230512,73616911,14522928,25674,105847966,248600702,310099218,546363815,339235118,61319205,174779256,139174501,204117463,62780399,57962916,57962935,601047684,45177215,7385462,11924781,10461857,77581998,30062510,791462,17020713,67398841,430514699,105812453,11751102,63404594,6211575,161992901,115178833,601203660,111173580,14170358,175659310,351256285,308569627,32953388,178282173,151063698,379579824,18776990,419362153,108043934,236437222,40461247,27600346,637491157,17446392,444805499,82629,20928731,325203714,161879321,21325985,19295085,35973859,13937562,46118870,142468,658390502,293946159,268418863,178761660,601180393,601180417,7472555,34395554,301176176,26906415,14270286,186181675,380046165,40396786,108891523,51727,23173579,23173598,459391708,31455593,181672,179795,635649,210101103,407635418,93605463,407635588,52368662,45725646,506301,636714,194915068,13717924,720568,35975254]);
+const MAX_EXTRA=3;
+function extraPhotos(t,s){
+ if(s.fixed||!t.taxon_photos)return;
+ for(const tp of t.taxon_photos.slice(0,MAX_EXTRA+1)){
+  const p=tp.photo;
+  if(!p||p.id===s.pid||PHOTO_BLOCK.has(p.id)||!p.medium_url||s.photos.length>MAX_EXTRA)continue;
+  s.photos.push({img:p.medium_url,big:p.medium_url.replace("/medium.","/large."),credit:p.attribution||"iNaturalist"});
+ }
+}
+// Mistakes are kept in this browser only. Each miss adds 2 (up to 6), each right answer takes 1 away; more points means the species comes up sooner and more often.
+const mkey=k=>"snakequiz-mistakes-"+k;
+function loadMist(k){try{return JSON.parse(localStorage.getItem(mkey(k))||"{}")||{}}catch(e){return {}}}
+function saveMist(k,m){try{localStorage.setItem(mkey(k),JSON.stringify(m))}catch(e){}}
+// Weighted shuffle (Efraimidis–Spirakis): species with more mistakes tend to come first.
+function weighted(list,m){return list.map(s=>[Math.random()**(1/(1+2*(m[s.sci]||0))),s]).sort((a,b)=>b[0]-a[0]).map(x=>x[1])}
 const TAG={v:["Venomous – dangerous","v"],m:["Rear-fanged – not dangerous to people","m"],h:["Not dangerous to people","h"]};
 
 let country="cr",C=COUNTRIES.cr,pool=[],deck=[],i=0,score=0,streak=0,best=0,missed=[],mode="common",diff="normal",locked=false,cur=null;
@@ -327,11 +349,13 @@ async function fetchPool(key){
   const byId={};res.forEach(t=>byId[t.id]=t);
   const list=c.list.filter(x=>byId[x[1]]&&byId[x[1]].default_photo).map(([sci,id,en,region,v,f])=>{
    const t=byId[id],ph=t.default_photo,fx=c.fix[sci],img=fx?fx[0]:ph.medium_url;
-   return {sci,gen:sci.split(" ")[0],en,loc:region,locAll:region,ro:"",
-    img,big:img.replace("/medium.","/large."),
-    credit:(fx?fx[1]:ph.attribution)||"iNaturalist",url:"https://www.inaturalist.org/taxa/"+id,obs:t.observations_count||0,v,f,grp:groupOf(t)};
+   const s={sci,gen:sci.split(" ")[0],en,loc:region,locAll:region,ro:"",tid:id,pid:ph.id,fixed:!!fx,
+    photos:[{img,big:img.replace("/medium.","/large."),credit:(fx?fx[1]:ph.attribution)||"iNaturalist"}],
+    url:"https://www.inaturalist.org/taxa/"+id,obs:t.observations_count||0,v,f,grp:groupOf(t)};
+   extraPhotos(t,s);
+   return s;
   });
-  return {list,total:c.list.length};
+  return {list,total:c.list.length,extras:true};
  }
  const api=`https://api.inaturalist.org/v1/observations/species_counts?place_id=${c.place}&taxon_id=85553&per_page=500&verifiable=true&locale=`;
  const [loc,en]=await Promise.all([c.locale,"en"].map(l=>fetch(api+l).then(r=>{if(!r.ok)throw 0;return r.json()})));
@@ -343,12 +367,32 @@ async function fetchPool(key){
   if(!all||all===enN||(c.romaji&&/^[A-Za-z]/.test(all)))all="";
   const first=all.split(",")[0].trim();
   const img=fx?fx[0]:ph.medium_url;
-  return {sci,gen,en:enN,loc:first,locAll:all,ro:c.romaji&&first?romaji(first):"",
-   img,big:img.replace("/medium.","/large."),
-   credit:(fx?fx[1]:ph.attribution)||"iNaturalist",url:"https://www.inaturalist.org/taxa/"+t.id,obs:x.count,
+  return {sci,gen,en:enN,loc:first,locAll:all,ro:c.romaji&&first?romaji(first):"",tid:t.id,pid:ph.id,fixed:!!fx,
+   photos:[{img,big:img.replace("/medium.","/large."),credit:(fx?fx[1]:ph.attribution)||"iNaturalist"}],
+   url:"https://www.inaturalist.org/taxa/"+t.id,obs:x.count,
    v:c.venom.includes(gen)?"v":c.mild.includes(sci)?"m":"h",f:c.facts[sci]||"",grp:groupOf(t)};
  });
  return {list,total:loc.total_results};
+}
+
+async function loadExtras(key){
+ const e=cache[key];if(!e||e.extras)return;e.extras=true;
+ const need=e.list.filter(s=>!s.fixed),byId={};need.forEach(s=>byId[s.tid]=s);
+ for(let k=0;k<need.length;k+=30){
+  try{
+   const r=await fetch("https://api.inaturalist.org/v1/taxa/"+need.slice(k,k+30).map(s=>s.tid).join(",")).then(r=>{if(!r.ok)throw 0;return r.json()});
+   r.results.forEach(t=>{if(byId[t.id])extraPhotos(t,byId[t.id])});
+  }catch(err){}
+ }
+}
+
+function renderMist(){
+ const m=loadMist(country),n=pool.filter(s=>m[s.sci]>0).length,row=$("mistrow");
+ if(!n){row.classList.add("hide");row.innerHTML="";return}
+ row.classList.remove("hide");
+ row.innerHTML=`<button class="btn" id="practice">Practice my mistakes (${n})</button><button class="linkbtn" id="forget">Forget my mistakes</button>`;
+ $("practice").onclick=()=>{mode=$("mode").value;diff=$("diff").value;begin(weighted(pool.filter(s=>m[s.sci]>0),m))};
+ $("forget").onclick=()=>{saveMist(country,{});renderMist()};
 }
 
 async function pick(key){
@@ -357,7 +401,7 @@ async function pick(key){
  $("title").firstChild.textContent=C.title;$("sub").textContent=C.sub;
  document.title=C.title+" Quiz";$("srcnote").textContent=C.note;
  if(location.hash.slice(1)!==C.hash)history.replaceState(null,"","#"+C.hash);
- $("go").disabled=true;pool=[];
+ $("go").disabled=true;pool=[];$("mistrow").classList.add("hide");
  $("loadmsg").textContent="Loading the species list from iNaturalist…";
  try{
   cache[key]=cache[key]||await fetchPool(key);
@@ -366,6 +410,8 @@ async function pick(key){
   if(pool.length<4)throw 0;
   $("loadmsg").textContent=C.list?`${pool.length} iconic snakes from around the world are in the quiz. Choose options and press Start.`:`${cache[key].total} snake species recorded in ${C.name}. ${pool.length} have photos and are in the quiz. Choose options and press Start.`;
   $("go").disabled=false;
+  renderMist();
+  loadExtras(key);
  }catch(e){delete cache[key];if(country===key)$("loadmsg").textContent="Could not load the species list. Check your internet connection and reload the page."}
 }
 
@@ -396,18 +442,27 @@ function begin(list){
 function start(){
  mode=$("mode").value;diff=$("diff").value;
  const n=$("len").value==="all"?pool.length:Math.min(+$("len").value,pool.length);
- begin(shuffle(pool).slice(0,n));
+ begin(weighted(pool,loadMist(country)).slice(0,n));
 }
+
+// A different photo from last time when the species has more than one.
+function choosePhoto(s){
+ const n=s.photos.length;if(n===1)return s.photos[0];
+ let k;do{k=Math.random()*n|0}while(k===s.lastPhoto);
+ s.lastPhoto=k;return s.photos[k];
+}
+function photoFor(s){const q=s.queued;s.queued=null;return q||choosePhoto(s)}
 
 function ask(){
  locked=false;cur=deck[i];
  const opts=shuffle([cur,...distractors(cur)]);
  $("prog").style.width=(i/deck.length*100)+"%";
  $("qn").textContent=`Question ${i+1} of ${deck.length}: which snake is this?`;
- $("plate").innerHTML=`<div class="msg">Loading photo…</div><img alt="Photo of a snake" src="${esc(cur.big)}"><a class="credit" href="${esc(cur.url)}" target="_blank" rel="noopener">${esc(cur.credit)}</a>`;
+ const ph=photoFor(cur);
+ $("plate").innerHTML=`<div class="msg">Loading photo…</div><img alt="Photo of a snake" src="${esc(ph.big)}"><a class="credit" href="${esc(cur.url)}" target="_blank" rel="noopener">${esc(ph.credit)}</a>`;
  const im=$("plate").querySelector("img");
- im.onerror=()=>{if(im.src!==cur.img)im.src=cur.img};
- const nx=deck[i+1];if(nx){const p=new Image();p.src=nx.big}
+ im.onerror=()=>{if(im.src!==ph.img)im.src=ph.img};
+ const nx=deck[i+1];if(nx&&nx!==cur){nx.queued=choosePhoto(nx);const p=new Image();p.src=nx.queued.big}
  $("choices").innerHTML=opts.map(s=>`<button>${label(s)}</button>`).join("");
  [...$("choices").children].forEach((b,k)=>b.onclick=()=>answer(opts[k],b,opts));
  $("result").innerHTML="";
@@ -418,6 +473,9 @@ function answer(pickd,btn,opts){
  const right=pickd===cur;
  [...$("choices").children].forEach((b,k)=>{b.disabled=true;if(opts[k]===cur)b.classList.add("ok")});
  if(right){score++;streak++;best=Math.max(best,streak)}else{btn.classList.add("no");streak=0;missed.push(cur)}
+ const m=loadMist(country),was=m[cur.sci]||0;
+ if(right){if(was>1)m[cur.sci]=was-1;else delete m[cur.sci]}else m[cur.sci]=Math.min(was+2,6);
+ saveMist(country,m);
  $("score").textContent=score;$("streak").textContent=streak;
  const t=TAG[cur.v];
  const names=[cur.en,locAllLine(cur)].filter(Boolean).join(" · ")||cur.sci;
@@ -444,7 +502,7 @@ function finish(){
  $("over").classList.remove("hide");
  $("again").onclick=start;
  if(missed.length)$("retry").onclick=()=>begin(shuffle(missed));
- $("opts").onclick=()=>{$("over").classList.add("hide");$("start").classList.remove("hide")};
+ $("opts").onclick=()=>{$("over").classList.add("hide");$("start").classList.remove("hide");renderMist()};
 }
 
 const fromHash=()=>Object.keys(COUNTRIES).find(k=>COUNTRIES[k].hash===location.hash.slice(1))||"cr";
