@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Snakes of Costa Rica Quiz</title>
+<title>Snake Photo Quiz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -30,11 +30,15 @@ h1 small{display:block;font-size:16px;font-weight:400;color:var(--mute);margin-t
 .plate img{width:100%;height:100%;object-fit:contain;background:#0b140e;display:block}
 .plate .msg{position:absolute;color:var(--mute);padding:20px;text-align:center}
 .plate .credit{position:absolute;left:8px;right:8px;bottom:8px;width:fit-content;max-width:calc(100% - 16px);margin-left:auto;font-size:13px;background:rgba(0,0,0,.6);color:#fff;padding:2px 8px;border-radius:6px;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.countries{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.countries button{min-height:44px;padding:8px 18px;font:inherit;font-weight:700;border-radius:99px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.countries button[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.countries button:disabled{cursor:default;opacity:.6}
 .qn{color:var(--mute);margin:14px 0 8px;font-weight:600}
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .choices button{min-height:64px;padding:10px 14px;text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:12px;cursor:pointer;line-height:1.25}
 .choices button:hover:not(:disabled){border-color:var(--leaf)}
-.choices button:focus-visible,.btn:focus-visible,select:focus-visible{outline:3px solid var(--tan);outline-offset:2px}
+.choices button:focus-visible,.btn:focus-visible,select:focus-visible,.countries button:focus-visible{outline:3px solid var(--tan);outline-offset:2px}
 .choices button b{display:block;font-size:17px}
 .choices button span{display:block;font-size:14px;color:var(--mute)}
 .choices button .sp{display:block;font-size:16px;margin-top:2px}
@@ -68,18 +72,22 @@ select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radiu
 <body>
 <div class="wrap">
  <header>
-  <h1>Snakes of Costa Rica<small>Serpientes de Costa Rica: name the snake in the photo</small></h1>
+  <h1 id="title">Snakes of Costa Rica<small id="sub">Serpientes de Costa Rica: name the snake in the photo</small></h1>
   <div class="stats"><span>Score <b id="score">0</b></span><span>Streak <b id="streak">0</b></span></div>
  </header>
 
  <section id="start">
+  <div class="countries" role="group" aria-label="Country" id="countries">
+   <button data-c="cr" aria-pressed="true">Costa Rica</button>
+   <button data-c="jp" aria-pressed="false">Japan</button>
+  </div>
   <div class="plate"><div class="msg" id="loadmsg">Loading the species list from iNaturalist…</div></div>
   <div class="opts">
    <label>Questions<select id="len"><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="all" selected>All species</option></select></label>
    <label>Answers as<select id="mode"><option value="common">Common names</option><option value="sci">Scientific names</option></select></label>
    <label>Difficulty<select id="diff"><option value="easy">Easy: random choices</option><option value="hard">Hard: look-alikes from the same genus</option></select></label>
   </div>
-  <div class="row"><button class="btn" id="go" disabled>Start</button><span id="filt" class="note" style="margin:0"></span></div>
+  <div class="row"><button class="btn" id="go" disabled>Start</button></div>
  </section>
 
  <section id="game" class="hide">
@@ -92,18 +100,47 @@ select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radiu
 
  <section id="over" class="hide"></section>
 
- <p class="note">Species list, English names and photos load live from iNaturalist: every snake species with verifiable records in Costa Rica. Spanish names follow Leenders, <em>Reptiles of Costa Rica</em> (2019) where the book covers the species. Photo credits are on each photo; tap one to open the species page. Needs an internet connection. Keys 1–4 answer, Enter goes to the next question.</p>
+ <p class="note"><span id="srcnote"></span> Photo credits are on each photo; tap one to open the species page. Needs an internet connection. Keys 1–4 answer, Enter goes to the next question.</p>
 </div>
 
 <script>
 {
-const API="https://api.inaturalist.org/v1/observations/species_counts?place_id=6924&taxon_id=85553&per_page=500&verifiable=true&locale=";
-const VENOM={Agkistrodon:1,Atropoides:1,Bothriechis:1,Bothrops:1,Cerrophidion:1,Crotalus:1,Lachesis:1,Metlapilcoatlus:1,Porthidium:1,Micrurus:1,Hydrophis:1};
-const MILD={"Oxybelis aeneus":1,"Leptophis ahaetulla":1,"Imantodes cenchoa":1,"Clelia clelia":1,"Conophis lineatus":1};
-const BOOK_ES={"Agkistrodon howardgloydi":"Castellana, Cantil","Amastridium veliferum":"Cabeza de Herrumbre","Anomalepis mexicana":"Culebra de Hilo Mexicana","Atropoides picadoi":"Mano de Piedra Costarricense","Boa imperator":"Boa, Béquer","Bothriechis lateralis":"Lora","Bothriechis nigroviridis":"Toboba de Árbol","Bothriechis nubestris":"Toboba de Árbol de Talamanca","Bothriechis supraciliaris":"Bocaracá Manchada","Bothrops asper":"Terciopelo","Cerrophidion sasai":"Toboba de Altura","Chironius exoletus":"Serpiente de Látigo Verde","Chironius flavopictus":"Serpiente de Látigo Quillada","Chironius grandisquamis":"Serpiente de Látigo Negra","Clelia clelia":"Zopilota Común","Clelia scytalina":"Zopilota de Altura","Coniophanes bipunctatus":"Ranera de Labios Moteados","Coniophanes fissidens":"Ranera Café","Coniophanes piceivittis":"Ranera Rayada","Conophis lineatus":"Guardacamino Común","Corallus ruschenbergerii":"Boa Arborícola Norteña","Crisantophis nevermanni":"Guardacamino Oscura","Crotalus simus":"Cascabel Neotropical","Dendrophidion apharocybe":"Corredora Quillada","Dendrophidion clarkii":"Corredora Verde","Dendrophidion crybelum":"Corredora Quillada Pacífica","Dendrophidion paucicarinatum":"Corredora de Labios Blancos","Dendrophidion percarinatum":"Corredora de Barras","Dendrophidion rufiterminorum":"Corredora Cabezaroja","Dipsas articulata":"Caracolera Rosada","Dipsas tenuissima":"Caracolera Grisácea","Drymarchon melanurus":"Sabanera Real","Drymobius margaritiferus":"Ranera Común","Drymobius melanotropis":"Ranera Verde","Enuliophis sclateri":"Cabeza Blanca","Enulius flavitorques":"Cabeza Puntiaguda","Epicrates maurus":"Boa Arcoiris","Epictia ater":"Culebra Hilo de Bosque Seco","Erythrolamprus bizona":"Falsa Coral de Nariz Manchada","Erythrolamprus epinephelus":"Falsa Coral de Quebrada","Erythrolamprus mimus":"Falsa Coral de Cabeza Anillada","Geophis brachycephalus":"Culebra de Tierra Costarricense","Geophis downsi":"Culebra de Tierra Negra","Geophis godmani":"Culebra de Tierra de Vientre Amarillo","Geophis hoffmanni":"Culebra de Tierra Común","Geophis ruthveni":"Culebra de Tierra de Collar","Geophis talamancae":"Culebra de Tierra de Cola Negra","Geophis zeledoni":"Culebra de Tierra de Vientre Oscuro","Helminthophis frontalis":"Hormiguera","Hydromorphus concolor":"Camaronera","Hydrophis platurus":"Serpiente de Mar","Imantodes cenchoa":"Dormilona Común","Imantodes gemmistratus":"Dormilona de Bandas","Imantodes inornatus":"Dormilona Salpicada","Lachesis melanocephala":"Plato Negro","Lachesis stenophrys":"Matabuey, Cascabel Muda","Lampropeltis abnorma":"Serpiente de Leche de Tres Colores","Lampropeltis micropholis":"Serpiente de Leche Negra","Leptodeira nigrofasciata":"Ojos de Gato Bandeada","Leptodeira rhombifera":"Ojos de Gato Común","Leptodeira rubricata":"Ojos de Gato de Manglar","Leptodeira septentrionalis":"Ojos de Gato Norteña","Leptodrymus pulcherrimus":"Cabeza Verde","Leptophis depressirostris":"Lora Falsa de Ojos Dorados","Leptophis mexicanus":"Lora Falsa Bronceada","Leptophis nebulosus":"Lora Falsa Enana","Leptophis occidentalis":"Lora Falsa Gigante","Leptophis riveti":"Lora Falsa Azulada","Loxocemus bicolor":"Pitón Excavador","Masticophis mentovarius":"Sabanera de Bosque Seco","Mastigodryas melanolomus":"Corredora Común","Metlapilcoatlus mexicanus":"Mano de Piedra Común","Micrurus alleni":"Coral Gigante de Agua","Micrurus clarki":"Coral de Labios Manchados","Micrurus mosquitensis":"Coral Costarricense","Micrurus multifasciatus":"Coral Gargantilla","Micrurus nigrocinctus":"Coral Centroamericana","Ninia celata":"Culebra de Café Costarricense","Ninia maculata":"Culebra de Café Bandeada","Ninia psephota":"Culebra de Café Cuadriculada","Ninia sebae":"Culebra de Café Rojiza","Nothopsis rugosus":"Culebra Granosa","Oxybelis aeneus":"Bejuquilla Café","Oxybelis brevirostris":"Bejuquilla de Hocico Corto","Oxybelis fulgidus":"Bejuquilla Verde","Oxyrhopus petolarius":"Gargantilla Falsa","Phrynonax poecilonotus":"Pajarera","Pliocercus euryzonus":"Cola de Vidrio Anillada","Porthidium nasutum":"Tamagá Común","Porthidium ophryomegas":"Toboba Chinga","Porthidium porrasi":"Tamagá de Cola Blanca","Porthidium volcanicum":"Tamagá Costarricense","Rhadinaea calligaster":"Hojarasquera de Vientre Manchado","Rhadinaea decorata":"Hojarasquera de Vientre Rojo","Rhadinella godmani":"Hojarasquera de Vientre Amarillo","Rhadinella serperaster":"Hojarasquera Rayada","Rhinobothryum bovallii":"Cabeza de Tortuga","Scaphiodontophis annulatus":"Falsa Coral Variable","Scolecophis atrocinctus":"Comecienpiés","Senticolis triaspis":"Ratonera Centroamericana","Sibon annulatus":"Caracolera de Anillos Rojos","Sibon anthracops":"Caracolera Anillada","Sibon argus":"Caracolera de Cabeza Chata","Sibon dimidiatus":"Caracolera de Bandas Anaranjadas","Sibon lamari":"Caracolera Costarricense","Sibon longifrenis":"Caracolera de Manchas Rojas","Sibon nebulatus":"Caracolera Común","Siphlophis compressus":"Culebra de Ojos Rojos","Spilotes pullatus":"Mica","Stenorrhina degenhardtii":"Alacranera Sureña","Stenorrhina freminvillei":"Alacranera Norteña","Tantilla alticola":"Cabeza Plana Café","Tantilla armillata":"Cabeza Plana de Cuello Negro","Tantilla reticulata":"Cabeza Plana Rayada","Tantilla ruficeps":"Cabeza Plana Lineada","Tantilla schistosa":"Cabeza Plana de Collar","Tantilla supracincta":"Cabeza Plana Anillada","Tantilla vermiformis":"Cabeza Plana de Bosque Seco","Thamnophis proximus":"Culebra Aquática de Cinta","Tretanorhinus nigroluteus":"Culebra de Manglar Quillada","Trimetopon gracile":"Culebra Enana Costarricense","Trimetopon pliolepis":"Culebra Enana de Collar","Trimetopon slevini":"Culebra Enana de Vientre Rojo","Trimorphodon quadruplex":"Toboba Gata","Ungaliophis panamensis":"Boa de las Bromelias","Urotheca decipiens":"Cola de Vidrio de Collar","Urotheca fulviceps":"Cola de Vidrio de Cabeza Roja","Urotheca guentheri":"Cola de Vidrio Rayada","Urotheca myersi":"Cola de Vidrio Panameña","Urotheca pachyura":"Cola de Vidrio Costarricense","Xenodon rabdocephalus":"Falsa Terciopelo","Corallus annulatus":"Boa Arborícola Anulada","Bothriechis nigroadspersus":"Bocaracá Común, Toboba de Pestañas, Oropel"};
-// Hand-picked photos where iNaturalist's default photo did not show the snake clearly (checked 2026-11-30).
-const PHOTO_FIX={"Chironius grandisquamis":["https://static.inaturalist.org/photos/123664259/medium.jpeg","(c) Cristian Gonzalez Acosta, all rights reserved, uploaded by Cristian Gonzalez Acosta"],"Clelia clelia":["https://inaturalist-open-data.s3.amazonaws.com/photos/121231642/medium.jpg","(c) Josue Ramos Galdamez, some rights reserved (CC BY-NC), uploaded by Josue Ramos Galdamez"],"Erythrolamprus epinephelus":["https://inaturalist-open-data.s3.amazonaws.com/photos/47833491/medium.jpeg","(c) Gert Jan Verspui, some rights reserved (CC BY-NC), uploaded by Gert Jan Verspui"],"Geophis ruthveni":["https://static.inaturalist.org/photos/280528931/medium.jpeg","(c) Dauner Alvarado, all rights reserved"],"Lachesis melanocephala":["https://static.inaturalist.org/photos/107678915/medium.jpeg","(c) Yolanfa Rodriguez, all rights reserved, uploaded by Yolanfa Rodriguez"],"Leptophis riveti":["https://static.inaturalist.org/photos/477096598/medium.jpg","(c) Vladimir Vyskocil, all rights reserved"],"Mastigodryas alternatus":["https://static.inaturalist.org/photos/36461984/medium.jpeg","(c) Edgar Díaz, all rights reserved, uploaded by Edgar Díaz"],"Metlapilcoatlus mexicanus":["https://static.inaturalist.org/photos/171020026/medium.jpg","(c) Luis Herrera Hn, all rights reserved, uploaded by Luis Herrera Hn"],"Oxybelis aeneus":["https://static.inaturalist.org/photos/397908431/medium.jpeg","(c) Isabella Parreira, all rights reserved, uploaded by Isabella Parreira"],"Porthidium nasutum":["https://inaturalist-open-data.s3.amazonaws.com/photos/339348793/medium.jpg","(c) Alex Figueroa, some rights reserved (CC BY-NC-SA)"],"Sibon lamari":["https://inaturalist-open-data.s3.amazonaws.com/photos/611584560/medium.jpg","(c) Cameron Eckert, some rights reserved (CC BY-NC)"],"Stenorrhina degenhardtii":["https://inaturalist-open-data.s3.amazonaws.com/photos/24313701/medium.jpeg","(c) Alex Rebelo, some rights reserved (CC BY-NC), uploaded by Alex Rebelo"],"Trimorphodon quadruplex":["https://inaturalist-open-data.s3.amazonaws.com/photos/65684694/medium.jpg","(c) André Giraldi, some rights reserved (CC BY-NC), uploaded by André Giraldi"]};
-const FACTS={
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+
+// Katakana to Hepburn romaji (long vowels shown with macrons).
+const K2={"キャ":"kya","キュ":"kyu","キョ":"kyo","シャ":"sha","シュ":"shu","ショ":"sho","チャ":"cha","チュ":"chu","チョ":"cho","ニャ":"nya","ニュ":"nyu","ニョ":"nyo","ヒャ":"hya","ヒュ":"hyu","ヒョ":"hyo","ミャ":"mya","ミュ":"myu","ミョ":"myo","リャ":"rya","リュ":"ryu","リョ":"ryo","ギャ":"gya","ギュ":"gyu","ギョ":"gyo","ジャ":"ja","ジュ":"ju","ジョ":"jo","ビャ":"bya","ビュ":"byu","ビョ":"byo","ピャ":"pya","ピュ":"pyu","ピョ":"pyo","ファ":"fa","フィ":"fi","フェ":"fe","フォ":"fo","ティ":"ti","ディ":"di","ウィ":"wi","ウェ":"we","ウォ":"wo","ヴァ":"va","ヴィ":"vi","ヴェ":"ve","ヴォ":"vo","シェ":"she","ジェ":"je","チェ":"che"};
+const K1=Object.fromEntries("ア a イ i ウ u エ e オ o カ ka キ ki ク ku ケ ke コ ko サ sa シ shi ス su セ se ソ so タ ta チ chi ツ tsu テ te ト to ナ na ニ ni ヌ nu ネ ne ノ no ハ ha ヒ hi フ fu ヘ he ホ ho マ ma ミ mi ム mu メ me モ mo ヤ ya ユ yu ヨ yo ラ ra リ ri ル ru レ re ロ ro ワ wa ヲ o ン n ガ ga ギ gi グ gu ゲ ge ゴ go ザ za ジ ji ズ zu ゼ ze ゾ zo ダ da ヂ ji ヅ zu デ de ド do バ ba ビ bi ブ bu ベ be ボ bo パ pa ピ pi プ pu ペ pe ポ po ヴ vu ァ a ィ i ゥ u ェ e ォ o".split(" ").reduce((a,x,i,arr)=>(i%2?a:a.concat([[x,arr[i+1]]])),[]));
+const MAC={a:"ā",i:"ī",u:"ū",e:"ē",o:"ō"};
+function romaji(k){
+ if(!k||!/^[゠-ヿ]+$/.test(k))return "";
+ let out="",dbl=false;
+ for(let i=0;i<k.length;){
+  const two=k.slice(i,i+2);let r;
+  if(K2[two]){r=K2[two];i+=2}
+  else{const c=k[i];i++;
+   if(c==="ッ"){dbl=true;continue}
+   if(c==="ー"){const v=out.slice(-1);if(MAC[v])out=out.slice(0,-1)+MAC[v];continue}
+   r=K1[c];if(r===undefined)return "";}
+  if(dbl){out+=r.startsWith("ch")?"t":r[0];dbl=false}
+  out+=r;
+ }
+ return cap(out);
+}
+
+// Per-country settings. Photo fixes: hand-picked photos where iNaturalist's default photo did not show the snake clearly (checked 2026-11-30).
+const COUNTRIES={
+ cr:{name:"Costa Rica",hash:"costa-rica",title:"Snakes of Costa Rica",sub:"Serpientes de Costa Rica: name the snake in the photo",
+  place:6924,locale:"es",romaji:false,
+  note:"Species list, English names and photos load live from iNaturalist: every snake species with verifiable records in Costa Rica. Spanish names follow Leenders, Reptiles of Costa Rica (2019) where the book covers the species.",
+  venom:["Agkistrodon","Atropoides","Bothriechis","Bothrops","Cerrophidion","Crotalus","Lachesis","Metlapilcoatlus","Porthidium","Micrurus","Hydrophis"],
+  mild:["Oxybelis aeneus","Leptophis ahaetulla","Imantodes cenchoa","Clelia clelia","Conophis lineatus"],
+  local:{"Agkistrodon howardgloydi":"Castellana, Cantil","Amastridium veliferum":"Cabeza de Herrumbre","Anomalepis mexicana":"Culebra de Hilo Mexicana","Atropoides picadoi":"Mano de Piedra Costarricense","Boa imperator":"Boa, Béquer","Bothriechis lateralis":"Lora","Bothriechis nigroviridis":"Toboba de Árbol","Bothriechis nubestris":"Toboba de Árbol de Talamanca","Bothriechis supraciliaris":"Bocaracá Manchada","Bothrops asper":"Terciopelo","Cerrophidion sasai":"Toboba de Altura","Chironius exoletus":"Serpiente de Látigo Verde","Chironius flavopictus":"Serpiente de Látigo Quillada","Chironius grandisquamis":"Serpiente de Látigo Negra","Clelia clelia":"Zopilota Común","Clelia scytalina":"Zopilota de Altura","Coniophanes bipunctatus":"Ranera de Labios Moteados","Coniophanes fissidens":"Ranera Café","Coniophanes piceivittis":"Ranera Rayada","Conophis lineatus":"Guardacamino Común","Corallus ruschenbergerii":"Boa Arborícola Norteña","Crisantophis nevermanni":"Guardacamino Oscura","Crotalus simus":"Cascabel Neotropical","Dendrophidion apharocybe":"Corredora Quillada","Dendrophidion clarkii":"Corredora Verde","Dendrophidion crybelum":"Corredora Quillada Pacífica","Dendrophidion paucicarinatum":"Corredora de Labios Blancos","Dendrophidion percarinatum":"Corredora de Barras","Dendrophidion rufiterminorum":"Corredora Cabezaroja","Dipsas articulata":"Caracolera Rosada","Dipsas tenuissima":"Caracolera Grisácea","Drymarchon melanurus":"Sabanera Real","Drymobius margaritiferus":"Ranera Común","Drymobius melanotropis":"Ranera Verde","Enuliophis sclateri":"Cabeza Blanca","Enulius flavitorques":"Cabeza Puntiaguda","Epicrates maurus":"Boa Arcoiris","Epictia ater":"Culebra Hilo de Bosque Seco","Erythrolamprus bizona":"Falsa Coral de Nariz Manchada","Erythrolamprus epinephelus":"Falsa Coral de Quebrada","Erythrolamprus mimus":"Falsa Coral de Cabeza Anillada","Geophis brachycephalus":"Culebra de Tierra Costarricense","Geophis downsi":"Culebra de Tierra Negra","Geophis godmani":"Culebra de Tierra de Vientre Amarillo","Geophis hoffmanni":"Culebra de Tierra Común","Geophis ruthveni":"Culebra de Tierra de Collar","Geophis talamancae":"Culebra de Tierra de Cola Negra","Geophis zeledoni":"Culebra de Tierra de Vientre Oscuro","Helminthophis frontalis":"Hormiguera","Hydromorphus concolor":"Camaronera","Hydrophis platurus":"Serpiente de Mar","Imantodes cenchoa":"Dormilona Común","Imantodes gemmistratus":"Dormilona de Bandas","Imantodes inornatus":"Dormilona Salpicada","Lachesis melanocephala":"Plato Negro","Lachesis stenophrys":"Matabuey, Cascabel Muda","Lampropeltis abnorma":"Serpiente de Leche de Tres Colores","Lampropeltis micropholis":"Serpiente de Leche Negra","Leptodeira nigrofasciata":"Ojos de Gato Bandeada","Leptodeira rhombifera":"Ojos de Gato Común","Leptodeira rubricata":"Ojos de Gato de Manglar","Leptodeira septentrionalis":"Ojos de Gato Norteña","Leptodrymus pulcherrimus":"Cabeza Verde","Leptophis depressirostris":"Lora Falsa de Ojos Dorados","Leptophis mexicanus":"Lora Falsa Bronceada","Leptophis nebulosus":"Lora Falsa Enana","Leptophis occidentalis":"Lora Falsa Gigante","Leptophis riveti":"Lora Falsa Azulada","Loxocemus bicolor":"Pitón Excavador","Masticophis mentovarius":"Sabanera de Bosque Seco","Mastigodryas melanolomus":"Corredora Común","Metlapilcoatlus mexicanus":"Mano de Piedra Común","Micrurus alleni":"Coral Gigante de Agua","Micrurus clarki":"Coral de Labios Manchados","Micrurus mosquitensis":"Coral Costarricense","Micrurus multifasciatus":"Coral Gargantilla","Micrurus nigrocinctus":"Coral Centroamericana","Ninia celata":"Culebra de Café Costarricense","Ninia maculata":"Culebra de Café Bandeada","Ninia psephota":"Culebra de Café Cuadriculada","Ninia sebae":"Culebra de Café Rojiza","Nothopsis rugosus":"Culebra Granosa","Oxybelis aeneus":"Bejuquilla Café","Oxybelis brevirostris":"Bejuquilla de Hocico Corto","Oxybelis fulgidus":"Bejuquilla Verde","Oxyrhopus petolarius":"Gargantilla Falsa","Phrynonax poecilonotus":"Pajarera","Pliocercus euryzonus":"Cola de Vidrio Anillada","Porthidium nasutum":"Tamagá Común","Porthidium ophryomegas":"Toboba Chinga","Porthidium porrasi":"Tamagá de Cola Blanca","Porthidium volcanicum":"Tamagá Costarricense","Rhadinaea calligaster":"Hojarasquera de Vientre Manchado","Rhadinaea decorata":"Hojarasquera de Vientre Rojo","Rhadinella godmani":"Hojarasquera de Vientre Amarillo","Rhadinella serperaster":"Hojarasquera Rayada","Rhinobothryum bovallii":"Cabeza de Tortuga","Scaphiodontophis annulatus":"Falsa Coral Variable","Scolecophis atrocinctus":"Comecienpiés","Senticolis triaspis":"Ratonera Centroamericana","Sibon annulatus":"Caracolera de Anillos Rojos","Sibon anthracops":"Caracolera Anillada","Sibon argus":"Caracolera de Cabeza Chata","Sibon dimidiatus":"Caracolera de Bandas Anaranjadas","Sibon lamari":"Caracolera Costarricense","Sibon longifrenis":"Caracolera de Manchas Rojas","Sibon nebulatus":"Caracolera Común","Siphlophis compressus":"Culebra de Ojos Rojos","Spilotes pullatus":"Mica","Stenorrhina degenhardtii":"Alacranera Sureña","Stenorrhina freminvillei":"Alacranera Norteña","Tantilla alticola":"Cabeza Plana Café","Tantilla armillata":"Cabeza Plana de Cuello Negro","Tantilla reticulata":"Cabeza Plana Rayada","Tantilla ruficeps":"Cabeza Plana Lineada","Tantilla schistosa":"Cabeza Plana de Collar","Tantilla supracincta":"Cabeza Plana Anillada","Tantilla vermiformis":"Cabeza Plana de Bosque Seco","Thamnophis proximus":"Culebra Aquática de Cinta","Tretanorhinus nigroluteus":"Culebra de Manglar Quillada","Trimetopon gracile":"Culebra Enana Costarricense","Trimetopon pliolepis":"Culebra Enana de Collar","Trimetopon slevini":"Culebra Enana de Vientre Rojo","Trimorphodon quadruplex":"Toboba Gata","Ungaliophis panamensis":"Boa de las Bromelias","Urotheca decipiens":"Cola de Vidrio de Collar","Urotheca fulviceps":"Cola de Vidrio de Cabeza Roja","Urotheca guentheri":"Cola de Vidrio Rayada","Urotheca myersi":"Cola de Vidrio Panameña","Urotheca pachyura":"Cola de Vidrio Costarricense","Xenodon rabdocephalus":"Falsa Terciopelo","Corallus annulatus":"Boa Arborícola Anulada","Bothriechis nigroadspersus":"Bocaracá Común, Toboba de Pestañas, Oropel"},
+  en:{},
+  fix:{"Chironius grandisquamis":["https://static.inaturalist.org/photos/123664259/medium.jpeg","(c) Cristian Gonzalez Acosta, all rights reserved, uploaded by Cristian Gonzalez Acosta"],"Clelia clelia":["https://inaturalist-open-data.s3.amazonaws.com/photos/121231642/medium.jpg","(c) Josue Ramos Galdamez, some rights reserved (CC BY-NC), uploaded by Josue Ramos Galdamez"],"Erythrolamprus epinephelus":["https://inaturalist-open-data.s3.amazonaws.com/photos/47833491/medium.jpeg","(c) Gert Jan Verspui, some rights reserved (CC BY-NC), uploaded by Gert Jan Verspui"],"Geophis ruthveni":["https://static.inaturalist.org/photos/280528931/medium.jpeg","(c) Dauner Alvarado, all rights reserved"],"Lachesis melanocephala":["https://static.inaturalist.org/photos/107678915/medium.jpeg","(c) Yolanfa Rodriguez, all rights reserved, uploaded by Yolanfa Rodriguez"],"Leptophis riveti":["https://static.inaturalist.org/photos/477096598/medium.jpg","(c) Vladimir Vyskocil, all rights reserved"],"Mastigodryas alternatus":["https://static.inaturalist.org/photos/36461984/medium.jpeg","(c) Edgar Díaz, all rights reserved, uploaded by Edgar Díaz"],"Metlapilcoatlus mexicanus":["https://static.inaturalist.org/photos/171020026/medium.jpg","(c) Luis Herrera Hn, all rights reserved, uploaded by Luis Herrera Hn"],"Oxybelis aeneus":["https://static.inaturalist.org/photos/397908431/medium.jpeg","(c) Isabella Parreira, all rights reserved, uploaded by Isabella Parreira"],"Porthidium nasutum":["https://inaturalist-open-data.s3.amazonaws.com/photos/339348793/medium.jpg","(c) Alex Figueroa, some rights reserved (CC BY-NC-SA)"],"Sibon lamari":["https://inaturalist-open-data.s3.amazonaws.com/photos/611584560/medium.jpg","(c) Cameron Eckert, some rights reserved (CC BY-NC)"],"Stenorrhina degenhardtii":["https://inaturalist-open-data.s3.amazonaws.com/photos/24313701/medium.jpeg","(c) Alex Rebelo, some rights reserved (CC BY-NC), uploaded by Alex Rebelo"],"Trimorphodon quadruplex":["https://inaturalist-open-data.s3.amazonaws.com/photos/65684694/medium.jpg","(c) André Giraldi, some rights reserved (CC BY-NC), uploaded by André Giraldi"]},
+  facts:{
  "Bothrops asper":"Causes most of the venomous snakebites in Costa Rica. Common in lowland forest and farmland on both coasts.",
  "Bothriechis schlegelii":"Named for the raised scales over its eyes. Comes in green, brown and bright yellow (\"oropel\") forms.",
  "Lachesis stenophrys":"The longest viper in the Americas. Unlike most New World pitvipers, it lays eggs. Caribbean lowland forest.",
@@ -123,39 +160,89 @@ const FACTS={
  "Spilotes pullatus":"Large, fast and non-venomous. Inflates its throat and vibrates its tail when cornered.",
  "Ninia sebae":"A small harmless snake that mimics coral snake colours. Eats slugs and earthworms.",
  "Drymobius margaritiferus":"Harmless and fast. Each scale has a yellow dot. Feeds mostly on frogs."
+}},
+ jp:{name:"Japan",hash:"japan",title:"Snakes of Japan",sub:"日本のヘビ: name the snake in the photo",
+  place:6737,locale:"ja",romaji:true,
+  note:"Species list, English and Japanese names, and photos load live from iNaturalist: every snake species with verifiable records in Japan, sea snakes included. Romaji readings are converted automatically from the katakana.",
+  // Pitvipers, elapids (coral snakes, sea snakes, sea kraits) and Rhabdophis, whose rear-fang bites can be life-threatening.
+  venom:["Gloydius","Protobothrops","Ovophis","Rhabdophis","Sinomicrurus","Hydrophis","Laticauda","Emydocephalus"],
+  mild:[],
+  local:{},
+  en:{"Hebius concelarus":"Miyako Keelback","Sinomicrurus iwasakii":"Iwasaki's Coral Snake"},
+  fix:{"Calamaria pfefferi":["https://static.inaturalist.org/photos/734269622/medium.jpg","(c) YUKI, all rights reserved"],"Elaphe climacophora":["https://static.inaturalist.org/photos/10523550/medium.jpg","(c) Lou Boyer, all rights reserved"],"Euprepiophis conspicillatus":["https://inaturalist-open-data.s3.amazonaws.com/photos/693185223/medium.jpg","(c) Saryu Mae 前 朝琉, some rights reserved (CC BY)"],"Hebius concelarus":["https://inaturalist-open-data.s3.amazonaws.com/photos/744864194/medium.jpg","(c) asimov0803, some rights reserved (CC BY-NC)"],"Hebius ishigakiensis":["https://static.inaturalist.org/photos/437899798/medium.jpeg","(c) Shigefumi KANAO, all rights reserved"],"Laticauda semifasciata":["https://inaturalist-open-data.s3.amazonaws.com/photos/41526769/medium.jpeg","(c) Vinh Le, some rights reserved (CC BY-NC), uploaded by Vinh Le"],"Lycodon multifasciatus":["https://inaturalist-open-data.s3.amazonaws.com/photos/364304526/medium.jpeg","(c) Nina, some rights reserved (CC BY-NC), uploaded by Nina"],"Lycodon walli":["https://static.inaturalist.org/photos/734268966/medium.jpg","(c) YUKI, all rights reserved"],"Protobothrops flavoviridis":["https://static.inaturalist.org/photos/115034322/medium.jpg","(c) Patrick Davis, all rights reserved, uploaded by Patrick Davis"],"Protobothrops mucrosquamatus":["https://inaturalist-open-data.s3.amazonaws.com/photos/706050708/medium.jpg","(c) 藜梓柠, some rights reserved (CC BY-NC), uploaded by 藜梓柠"],"Rhabdophis tigrinus":["https://static.inaturalist.org/photos/750426583/medium.jpg","(c) YUKI, all rights reserved"]},
+  facts:{
+ "Gloydius blomhoffii":"Japan's most widespread venomous snake, found on the main islands. Gives birth to live young.",
+ "Gloydius tsushimaensis":"A mamushi found only on Tsushima Island, between Kyushu and Korea.",
+ "Protobothrops flavoviridis":"The habu of the Amami and Okinawa islands. Mongooses were brought in to control it; they ate native wildlife instead.",
+ "Protobothrops elegans":"Native to the Yaeyama Islands (Ishigaki, Iriomote). An introduced population now lives on Okinawa Island.",
+ "Protobothrops tokarensis":"Found only on two small islands in the Tokara group.",
+ "Protobothrops mucrosquamatus":"Native to Taiwan and southern China. Introduced to Okinawa Island, where it is now established.",
+ "Ovophis okinavensis":"A short, stout pitviper of the Amami and Okinawa islands. Often waits near streams to ambush frogs.",
+ "Rhabdophis tigrinus":"Rear-fanged, with venom that can cause severe bleeding. It also stores toxins from the toads it eats in glands on its neck.",
+ "Elaphe climacophora":"The largest snake on Japan's main islands. Often lives around houses and farms, where it eats rodents and bird eggs.",
+ "Elaphe quadrivirgata":"Named for its four dark stripes. An all-black form, called karasuhebi, also occurs.",
+ "Euprepiophis conspicillatus":"Juveniles are red with black markings; adults are plainer. Spends much of its time underground hunting rodents.",
+ "Hebius vibakari":"Its name was once read as \"only that day\", from a belief that its bite kills by nightfall. It is harmless.",
+ "Lycodon orientalis":"Secretive and active at night. Feeds mostly on lizards.",
+ "Lycodon semicarinatus":"Found on the Amami and Okinawa islands. It eats other snakes, including young habu.",
+ "Laticauda semifasciata":"A sea krait that comes ashore to rest and lay eggs in coastal caves. Highly venomous but very docile.",
+ "Emydocephalus ijimae":"A sea snake that feeds only on fish eggs. Its fangs and venom glands are very small.",
+ "Hydrophis platurus":"Spends its whole life drifting in the open ocean.",
+ "Sinomicrurus japonicus":"A secretive coral snake of the Amami and Okinawa islands. Venomous, but bites are almost unknown.",
+ "Achalinus spinalis":"A small burrowing snake with iridescent skin, rarely seen above ground.",
+ "Indotyphlops braminus":"Introduced worldwide in plant pots. All individuals are female and reproduce without males."
+}}
 };
 const TAG={v:["Venomous – dangerous","v"],m:["Rear-fanged – not dangerous to people","m"],h:["Not dangerous to people","h"]};
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
 
-let pool=[],deck=[],i=0,score=0,streak=0,best=0,missed=[],mode="common",diff="easy",locked=false,cur=null;
+let country="cr",C=COUNTRIES.cr,pool=[],deck=[],i=0,score=0,streak=0,best=0,missed=[],mode="common",diff="easy",locked=false,cur=null;
+const cache={};
 
-async function load(){
- try{
-  const [es,en]=await Promise.all(["es","en"].map(l=>fetch(API+l).then(r=>{if(!r.ok)throw 0;return r.json()})));
-  const enName={};en.results.forEach(x=>enName[x.taxon.id]=x.taxon.preferred_common_name||"");
-  pool=es.results.filter(x=>x.taxon.default_photo).map(x=>{
-   const t=x.taxon,sci=t.name,gen=sci.split(" ")[0],ph=t.default_photo;
-   const bk=BOOK_ES[sci]||"",esAll=bk||cap(t.preferred_common_name||""),esN=esAll.split(",")[0].trim(),enN=cap(enName[t.id]||"");
-   return {sci,gen,es:esN&&esN!==enN?esN:"",esAll,en:enN,
-    img:(PHOTO_FIX[sci]||[ph.medium_url])[0],big:(PHOTO_FIX[sci]||[ph.medium_url])[0].replace("/medium.","/large."),
-    credit:(PHOTO_FIX[sci]||[0,ph.attribution])[1]||"iNaturalist",url:"https://www.inaturalist.org/taxa/"+t.id,obs:x.count,
-    v:VENOM[gen]?"v":MILD[sci]?"m":"h",f:FACTS[sci]||""};
-  });
-  if(pool.length<4)throw 0;
-  $("loadmsg").textContent=`${es.total_results} snake species recorded in Costa Rica. ${pool.length} have photos and are in the quiz. Choose options and press Start.`;
-  $("go").disabled=false;
- }catch(e){$("loadmsg").textContent="Could not load the species list. Check your internet connection and reload the page."}
+async function fetchPool(key){
+ const c=COUNTRIES[key];
+ const api=`https://api.inaturalist.org/v1/observations/species_counts?place_id=${c.place}&taxon_id=85553&per_page=500&verifiable=true&locale=`;
+ const [loc,en]=await Promise.all([c.locale,"en"].map(l=>fetch(api+l).then(r=>{if(!r.ok)throw 0;return r.json()})));
+ const enName={};en.results.forEach(x=>enName[x.taxon.id]=x.taxon.preferred_common_name||"");
+ const list=loc.results.filter(x=>x.taxon.default_photo).map(x=>{
+  const t=x.taxon,sci=t.name,gen=sci.split(" ")[0],ph=t.default_photo,fx=c.fix[sci];
+  const enN=cap(c.en[sci]||enName[t.id]||"");
+  let all=c.local[sci]||cap(t.preferred_common_name||"");
+  if(!all||all===enN||(c.romaji&&/^[A-Za-z]/.test(all)))all="";
+  const first=all.split(",")[0].trim();
+  const img=fx?fx[0]:ph.medium_url;
+  return {sci,gen,en:enN,loc:first,locAll:all,ro:c.romaji&&first?romaji(first):"",
+   img,big:img.replace("/medium.","/large."),
+   credit:(fx?fx[1]:ph.attribution)||"iNaturalist",url:"https://www.inaturalist.org/taxa/"+t.id,obs:x.count,
+   v:c.venom.includes(gen)?"v":c.mild.includes(sci)?"m":"h",f:c.facts[sci]||""};
+ });
+ return {list,total:loc.total_results};
 }
-load();
 
-function main(s){return s.en||s.es||s.sci}
+async function pick(key){
+ country=key;C=COUNTRIES[key];
+ [...$("countries").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===key));
+ $("title").firstChild.textContent=C.title;$("sub").textContent=C.sub;
+ document.title=C.title+" Quiz";$("srcnote").textContent=C.note;
+ if(location.hash.slice(1)!==C.hash)history.replaceState(null,"","#"+C.hash);
+ $("go").disabled=true;pool=[];
+ $("loadmsg").textContent="Loading the species list from iNaturalist…";
+ try{
+  cache[key]=cache[key]||await fetchPool(key);
+  if(country!==key)return;
+  pool=cache[key].list;
+  if(pool.length<4)throw 0;
+  $("loadmsg").textContent=`${cache[key].total} snake species recorded in ${C.name}. ${pool.length} have photos and are in the quiz. Choose options and press Start.`;
+  $("go").disabled=false;
+ }catch(e){delete cache[key];if(country===key)$("loadmsg").textContent="Could not load the species list. Check your internet connection and reload the page."}
+}
+
+const locLine=s=>s.loc?(s.ro?`${s.loc} (${s.ro})`:s.loc):"";
+const locAllLine=s=>s.locAll?(s.ro?`${s.locAll} (${s.ro})`:s.locAll):"";
+function main(s){return s.en||locLine(s)||s.sci}
 function label(s){
  if(mode==="sci")return `<b><em>${esc(s.sci)}</em></b>`;
- const second=s.en&&s.es?s.es:"";
- return `<b>${esc(main(s))}</b>${second?`<span>${esc(second)}</span>`:""}${s.en||s.es?`<i class="sp">${esc(s.sci)}</i>`:""}`;
+ const second=s.en&&s.loc?locLine(s):"";
+ return `<b>${esc(main(s))}</b>${second?`<span>${esc(second)}</span>`:""}${s.en||s.loc?`<i class="sp">${esc(s.sci)}</i>`:""}`;
 }
 
 function distractors(s){
@@ -169,13 +256,16 @@ function distractors(s){
  return picks;
 }
 
-function start(){
- mode=$("mode").value;diff=$("diff").value;
- const n=$("len").value==="all"?pool.length:Math.min(+$("len").value,pool.length);
- deck=shuffle(pool).slice(0,n);i=0;score=0;streak=0;best=0;missed=[];
+function begin(list){
+ deck=list;i=0;score=0;streak=0;best=0;missed=[];
  $("score").textContent=0;$("streak").textContent=0;
  $("start").classList.add("hide");$("over").classList.add("hide");$("game").classList.remove("hide");
  ask();
+}
+function start(){
+ mode=$("mode").value;diff=$("diff").value;
+ const n=$("len").value==="all"?pool.length:Math.min(+$("len").value,pool.length);
+ begin(shuffle(pool).slice(0,n));
 }
 
 function ask(){
@@ -183,7 +273,7 @@ function ask(){
  const opts=shuffle([cur,...distractors(cur)]);
  $("prog").style.width=(i/deck.length*100)+"%";
  $("qn").textContent=`Question ${i+1} of ${deck.length}: which snake is this?`;
- $("plate").innerHTML=`<div class="msg">Loading photo…</div><img alt="Photo of a Costa Rican snake" src="${esc(cur.big)}"><a class="credit" href="${esc(cur.url)}" target="_blank" rel="noopener">${esc(cur.credit)}</a>`;
+ $("plate").innerHTML=`<div class="msg">Loading photo…</div><img alt="Photo of a snake from ${esc(C.name)}" src="${esc(cur.big)}"><a class="credit" href="${esc(cur.url)}" target="_blank" rel="noopener">${esc(cur.credit)}</a>`;
  const im=$("plate").querySelector("img");
  im.onerror=()=>{if(im.src!==cur.img)im.src=cur.img};
  const nx=deck[i+1];if(nx){const p=new Image();p.src=nx.big}
@@ -192,20 +282,20 @@ function ask(){
  $("result").innerHTML="";
 }
 
-function answer(pick,btn,opts){
+function answer(pickd,btn,opts){
  if(locked)return;locked=true;
- const right=pick===cur;
+ const right=pickd===cur;
  [...$("choices").children].forEach((b,k)=>{b.disabled=true;if(opts[k]===cur)b.classList.add("ok")});
  if(right){score++;streak++;best=Math.max(best,streak)}else{btn.classList.add("no");streak=0;missed.push(cur)}
  $("score").textContent=score;$("streak").textContent=streak;
  const t=TAG[cur.v];
- const names=[cur.en,cur.esAll&&cur.esAll!==cur.en?cur.esAll:""].filter(Boolean).join(" · ")||cur.sci;
+ const names=[cur.en,locAllLine(cur)].filter(Boolean).join(" · ")||cur.sci;
  $("result").innerHTML=`<div class="card ${right?"":"wrong"}">
   <h2>${right?"Correct!":"Not quite."} ${esc(names)}</h2>
   <div class="sci">${esc(cur.sci)}</div>
   <span class="tag ${t[1]}">${t[0]}</span>
   ${cur.f?`<div>${esc(cur.f)}</div>`:""}
-  <div><a href="${esc(cur.url)}" target="_blank" rel="noopener">More photos and range map on iNaturalist</a> · ${cur.obs.toLocaleString()} records in Costa Rica</div>
+  <div><a href="${esc(cur.url)}" target="_blank" rel="noopener">More photos and range map on iNaturalist</a> · ${cur.obs.toLocaleString()} records in ${esc(C.name)}</div>
   <div class="row"><button class="btn" id="next">${i+1<deck.length?"Next":"See results"}</button></div></div>`;
  $("next").onclick=next;$("next").focus();
 }
@@ -219,19 +309,23 @@ function finish(){
  const msg=pct===100?"Perfect. Field-guide level.":pct>=70?"Strong herper eyes.":pct>=40?"Getting there.":"Time for another round.";
  $("over").innerHTML=`<div class="end"><div class="big">${score}/${deck.length}</div><p><b>${msg}</b> Best streak: ${best}.</p>
   ${missed.length?`<div class="missed"><b>Review these (${missed.length}):</b><ul>${missed.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(main(s))}</a>, <em>${esc(s.sci)}</em></li>`).join("")}</ul></div>`:""}
-  <div class="row" style="justify-content:center">${missed.length?`<button class="btn" id="retry">Retry missed</button>`:""}<button class="btn" id="again">Play again</button><button class="btn alt" id="opts">Change options</button></div></div>`;
+  <div class="row" style="justify-content:center">${missed.length?`<button class="btn" id="retry">Retry missed</button>`:""}<button class="btn" id="again">Play again</button><button class="btn alt" id="opts">Change options or country</button></div></div>`;
  $("over").classList.remove("hide");
  $("again").onclick=start;
- if(missed.length)$("retry").onclick=()=>{deck=shuffle(missed);i=0;score=0;streak=0;best=0;missed=[];$("score").textContent=0;$("streak").textContent=0;$("over").classList.add("hide");$("game").classList.remove("hide");ask()};
+ if(missed.length)$("retry").onclick=()=>begin(shuffle(missed));
  $("opts").onclick=()=>{$("over").classList.add("hide");$("start").classList.remove("hide")};
 }
 
+const fromHash=()=>Object.keys(COUNTRIES).find(k=>COUNTRIES[k].hash===location.hash.slice(1))||"cr";
+[...$("countries").children].forEach(b=>b.onclick=()=>{if(b.dataset.c!==country)pick(b.dataset.c)});
+window.addEventListener("hashchange",()=>{const k=fromHash();if(k!==country&&!$("start").classList.contains("hide"))pick(k)});
 $("go").onclick=start;
 document.addEventListener("keydown",e=>{
  if($("game").classList.contains("hide"))return;
  if(!locked&&/^[1-4]$/.test(e.key)){const b=$("choices").children[+e.key-1];if(b)b.click()}
  else if(locked&&e.key==="Enter"&&document.activeElement.id!=="next"){const n=$("next");if(n)n.click()}
 });
+pick(fromHash());
 }
 </script>
 </body>
