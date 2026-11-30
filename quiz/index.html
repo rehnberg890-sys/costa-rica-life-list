@@ -66,6 +66,10 @@ select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radiu
 .mist{margin-top:10px;font-size:15px;color:var(--mute)}
 .mist .btn{background:var(--tan)}
 .linkbtn{background:none;border:0;padding:8px 4px;font:inherit;font-size:14px;color:var(--mute);text-decoration:underline;cursor:pointer;min-height:44px}
+.why{margin-top:10px}
+.why ul{margin:4px 0 0;padding-left:20px}
+.why li{margin:4px 0}
+.warn{color:var(--bad);font-weight:600}
 .hide{display:none!important}
 .note{font-size:13px;color:var(--mute);margin-top:28px}
 @media(max-width:560px){.choices,.opts{grid-template-columns:minmax(0,1fr)}}
@@ -108,6 +112,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radiu
  <p class="note"><span id="srcnote"></span> Photo credits are on each photo; tap one to open the species page. Needs an internet connection. Keys 1–4 answer, Enter goes to the next question.</p>
 </div>
 
+<script src="ids.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -333,6 +338,21 @@ function loadMist(k){try{return JSON.parse(localStorage.getItem(mkey(k))||"{}")|
 function saveMist(k,m){try{localStorage.setItem(mkey(k),JSON.stringify(m))}catch(e){}}
 // Weighted shuffle (Efraimidis–Spirakis): species with more mistakes tend to come first.
 function weighted(list,m){return list.map(s=>[Math.random()**(1/(1+2*(m[s.sci]||0))),s]).sort((a,b)=>b[0]-a[0]).map(x=>x[1])}
+const GROUP_LABEL={viper:"a viper",elapid:"an elapid (cobra, mamba, krait or coral snake family)",sea:"a sea snake",boa:"a boa or python",blind:"a blind snake",dipsadine:"a colubrid",colubrine:"a colubrid",natricine:"a colubrid",colubrid:"a colubrid"};
+const idOf=s=>(window.SNAKE_ID||{})[s.sci]||"";
+// Why the answer is right, and how it differs from the one picked.
+function explain(right,pickd){
+ if(right)return idOf(cur)?`<div class="why"><b>Look for:</b> ${esc(idOf(cur))}</div>`:"";
+ const a=main(cur),b=main(pickd);
+ let notes="";
+ if(GROUP_LABEL[cur.grp]!==GROUP_LABEL[pickd.grp])notes+=`<div>${esc(a)} is ${GROUP_LABEL[cur.grp]}; ${esc(b)} is ${GROUP_LABEL[pickd.grp]}.</div>`;
+ if(cur.v==="v"&&pickd.v!=="v")notes+=`<div class="warn">Careful: ${esc(a)} is dangerous; ${esc(b)} is not.</div>`;
+ else if(pickd.v==="v"&&cur.v!=="v")notes+=`<div>${esc(b)} is dangerous; this one is not.</div>`;
+ return `<div class="why"><b>You picked:</b> ${esc(b)} (<em>${esc(pickd.sci)}</em>)</div>
+  <div class="why"><b>How to tell them apart</b><ul>
+   <li><b>${esc(a)}:</b> ${esc(idOf(cur)||"No notes yet.")}</li>
+   <li><b>${esc(b)}:</b> ${esc(idOf(pickd)||"No notes yet.")}</li></ul>${notes}</div>`;
+}
 const TAG={v:["Venomous – dangerous","v"],m:["Rear-fanged – not dangerous to people","m"],h:["Not dangerous to people","h"]};
 
 let country="cr",C=COUNTRIES.cr,pool=[],deck=[],i=0,score=0,streak=0,best=0,missed=[],mode="common",diff="normal",locked=false,cur=null;
@@ -480,10 +500,11 @@ function answer(pickd,btn,opts){
  const t=TAG[cur.v];
  const names=[cur.en,locAllLine(cur)].filter(Boolean).join(" · ")||cur.sci;
  $("result").innerHTML=`<div class="card ${right?"":"wrong"}">
-  <h2>${right?"Correct!":"Not quite."} ${esc(names)}</h2>
+  <h2>${right?"Correct!":"Not quite. It's"} ${esc(names)}</h2>
   <div class="sci">${esc(cur.sci)}</div>
   <span class="tag ${t[1]}">${t[0]}</span>
-  ${cur.f?`<div>${esc(cur.f)}</div>`:""}
+  ${explain(right,pickd)}
+  ${cur.f?`<div class="why">${esc(cur.f)}</div>`:""}
   <div><a href="${esc(cur.url)}" target="_blank" rel="noopener">More photos and range map on iNaturalist</a> · ${cur.obs.toLocaleString()} records ${esc(C.where)}</div>
   <div class="row"><button class="btn" id="next">${i+1<deck.length?"Next":"See results"}</button></div></div>`;
  $("next").onclick=next;$("next").focus();
