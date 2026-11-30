@@ -37,13 +37,14 @@ h1 small{display:block;font-size:16px;font-weight:400;color:var(--mute);margin-t
 .choices button:focus-visible,.btn:focus-visible,select:focus-visible{outline:3px solid var(--tan);outline-offset:2px}
 .choices button b{display:block;font-size:17px}
 .choices button span{display:block;font-size:14px;color:var(--mute)}
+.choices button .sp{display:block;font-size:16px;margin-top:2px}
 .choices .ok{border-color:var(--leaf);background:color-mix(in srgb,var(--leaf) 16%,var(--panel))}
 .choices .no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--panel))}
 .choices button:disabled{cursor:default}
 .card{margin-top:14px;padding:16px 18px;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--leaf);border-radius:12px}
 .card.wrong{border-left-color:var(--bad)}
 .card h2{margin:0 0 4px;font-size:20px}
-.card .sci{font-style:italic;color:var(--mute)}
+.card .sci{font-style:italic;font-size:18px}
 .card a{color:var(--leaf)}
 .tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;margin:6px 0;color:#fff}
 .tag.v{background:#b3261e}.tag.m{background:#b5651d}.tag.h{background:#1f6b3a}
@@ -148,11 +149,11 @@ async function load(){
 }
 load();
 
-function main(s){return s.es||s.en||s.sci}
+function main(s){return s.en||s.es||s.sci}
 function label(s){
  if(mode==="sci")return `<b><em>${esc(s.sci)}</em></b>`;
- const sub=[s.es&&s.en?s.en:"",s.es||s.en?s.sci:""].filter(Boolean);
- return `<b>${esc(main(s))}</b>${sub.map((x,k)=>`<span>${k===sub.length-1&&(s.es||s.en)?`<em>${esc(x)}</em>`:esc(x)}</span>`).join("")}`;
+ const second=s.en&&s.es?s.es:"";
+ return `<b>${esc(main(s))}</b>${second?`<span>${esc(second)}</span>`:""}${s.en||s.es?`<i class="sp">${esc(s.sci)}</i>`:""}`;
 }
 
 function distractors(s){
@@ -196,7 +197,7 @@ function answer(pick,btn,opts){
  if(right){score++;streak++;best=Math.max(best,streak)}else{btn.classList.add("no");streak=0;missed.push(cur)}
  $("score").textContent=score;$("streak").textContent=streak;
  const t=TAG[cur.v];
- const names=[cur.esAll&&cur.esAll!==cur.en?cur.esAll:"",cur.en].filter(Boolean).join(" · ")||cur.sci;
+ const names=[cur.en,cur.esAll&&cur.esAll!==cur.en?cur.esAll:""].filter(Boolean).join(" · ")||cur.sci;
  $("result").innerHTML=`<div class="card ${right?"":"wrong"}">
   <h2>${right?"Correct!":"Not quite."} ${esc(names)}</h2>
   <div class="sci">${esc(cur.sci)}</div>
