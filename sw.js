@@ -82,6 +82,7 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin === self.location.origin) {
     if (url.pathname.startsWith('/api/')) return; // live chat and summaries only
+    if (url.pathname.includes('/quiz/')) return; // the snake quiz is a separate page: leave it to the network
     if (request.mode === 'navigate') { event.respondWith(staleWhileRevalidate(event, new URL('index.html', self.registration.scope).href)); return; }
     event.respondWith(staleWhileRevalidate(event, request));
     return;

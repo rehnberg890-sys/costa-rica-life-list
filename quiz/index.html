@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snakes of Costa Rica Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: field-guide game, lively but accurate
+   IDEA: a field-guide plate you guess from
+   PICTURE: big photo framed like a guide plate, 4 answer buttons under it
+   COLOUR and TYPE: rainforest green ground, leaf green, terciopelo tan accent; Familjen Grotesk
+   LAYOUT: one column, photo top, choices 2x2, result card after answer */
+:root{color-scheme:light dark;
+ --bg:light-dark(#eef3ea,#0d1a12);--panel:light-dark(#ffffff,#15261b);--ink:light-dark(#13241a,#e9f1ea);
+ --mute:light-dark(#506357,#9db3a3);--leaf:light-dark(#1f6b3a,#4fbf74);--tan:light-dark(#b5651d,#e09a52);
+ --bad:light-dark(#b3261e,#ff7a70);--line:light-dark(#d3ddd2,#2a3f30)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(16px,4vw,40px) max(4vw,14px) 48px}
+header{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0;text-wrap:balance}
+h1 small{display:block;font-size:16px;font-weight:400;color:var(--mute);margin-top:6px}
+.stats{display:flex;gap:16px;font-weight:600}
+.stats span b{color:var(--leaf);font-size:22px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:16px}
+.bar i{display:block;height:100%;width:0;background:var(--leaf);transition:width .3s}
+.plate{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center}
+.plate img{width:100%;height:100%;object-fit:contain;background:#0b140e;display:block}
+.plate .msg{position:absolute;color:var(--mute);padding:20px;text-align:center}
+.plate .credit{position:absolute;left:8px;right:8px;bottom:8px;width:fit-content;max-width:calc(100% - 16px);margin-left:auto;font-size:13px;background:rgba(0,0,0,.6);color:#fff;padding:2px 8px;border-radius:6px;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qn{color:var(--mute);margin:14px 0 8px;font-weight:600}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.choices button{min-height:64px;padding:10px 14px;text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:12px;cursor:pointer;line-height:1.25}
+.choices button:hover:not(:disabled){border-color:var(--leaf)}
+.choices button:focus-visible,.btn:focus-visible,select:focus-visible{outline:3px solid var(--tan);outline-offset:2px}
+.choices button b{display:block;font-size:17px}
+.choices button span{display:block;font-size:14px;color:var(--mute)}
+.choices .ok{border-color:var(--leaf);background:color-mix(in srgb,var(--leaf) 16%,var(--panel))}
+.choices .no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--panel))}
+.choices button:disabled{cursor:default}
+.card{margin-top:14px;padding:16px 18px;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--leaf);border-radius:12px}
+.card.wrong{border-left-color:var(--bad)}
+.card h2{margin:0 0 4px;font-size:20px}
+.card .sci{font-style:italic;color:var(--mute)}
+.card a{color:var(--leaf)}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;margin:6px 0;color:#fff}
+.tag.v{background:#b3261e}.tag.m{background:#b5651d}.tag.h{background:#1f6b3a}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.btn{min-height:44px;padding:10px 20px;font:inherit;font-weight:700;border:0;border-radius:10px;background:var(--leaf);color:#fff;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
+select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.opts label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}
+.end{text-align:center;padding:24px 0}
+.end .big{font-size:clamp(56px,14vw,96px);font-weight:700;color:var(--leaf);line-height:1}
+.missed{text-align:left;margin-top:18px}
+.missed li{margin:4px 0}
+.hide{display:none!important}
+.note{font-size:13px;color:var(--mute);margin-top:28px}
+@media(max-width:560px){.choices,.opts{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header>
+  <h1>Snakes of Costa Rica<small>Serpientes de Costa Rica: name the snake in the photo</small></h1>
+  <div class="stats"><span>Score <b id="score">0</b></span><span>Streak <b id="streak">0</b></span></div>
+ </header>
+
+ <section id="start">
+  <div class="plate"><div class="msg" id="loadmsg">Loading the species list from iNaturalist…</div></div>
+  <div class="opts">
+   <label>Questions<select id="len"><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="all" selected>All species</option></select></label>
+   <label>Answers as<select id="mode"><option value="common">Common names</option><option value="sci">Scientific names</option></select></label>
+   <label>Difficulty<select id="diff"><option value="easy">Easy: random choices</option><option value="hard">Hard: look-alikes from the same genus</option></select></label>
+  </div>
+  <div class="row"><button class="btn" id="go" disabled>Start</button><span id="filt" class="note" style="margin:0"></span></div>
+ </section>
+
+ <section id="game" class="hide">
+  <div class="bar"><i id="prog"></i></div>
+  <div class="plate" id="plate"></div>
+  <p class="qn" id="qn"></p>
+  <div class="choices" id="choices"></div>
+  <div id="result"></div>
+ </section>
+
+ <section id="over" class="hide"></section>
+
+ <p class="note">Species list, English names and photos load live from iNaturalist: every snake species with verifiable records in Costa Rica. Spanish names follow Leenders, <em>Reptiles of Costa Rica</em> (2019) where the book covers the species. Photo credits are on each photo; tap one to open the species page. Needs an internet connection. Keys 1–4 answer, Enter goes to the next question.</p>
+</div>
+
+<script>
+{
+const API="https://api.inaturalist.org/v1/observations/species_counts?place_id=6924&taxon_id=85553&per_page=500&verifiable=true&locale=";
+const VENOM={Agkistrodon:1,Atropoides:1,Bothriechis:1,Bothrops:1,Cerrophidion:1,Crotalus:1,Lachesis:1,Metlapilcoatlus:1,Porthidium:1,Micrurus:1,Hydrophis:1};
+const MILD={"Oxybelis aeneus":1,"Leptophis ahaetulla":1,"Imantodes cenchoa":1,"Clelia clelia":1,"Conophis lineatus":1};
+const BOOK_ES={"Agkistrodon howardgloydi":"Castellana, Cantil","Amastridium veliferum":"Cabeza de Herrumbre","Anomalepis mexicana":"Culebra de Hilo Mexicana","Atropoides picadoi":"Mano de Piedra Costarricense","Boa imperator":"Boa, Béquer","Bothriechis lateralis":"Lora","Bothriechis nigroviridis":"Toboba de Árbol","Bothriechis nubestris":"Toboba de Árbol de Talamanca","Bothriechis supraciliaris":"Bocaracá Manchada","Bothrops asper":"Terciopelo","Cerrophidion sasai":"Toboba de Altura","Chironius exoletus":"Serpiente de Látigo Verde","Chironius flavopictus":"Serpiente de Látigo Quillada","Chironius grandisquamis":"Serpiente de Látigo Negra","Clelia clelia":"Zopilota Común","Clelia scytalina":"Zopilota de Altura","Coniophanes bipunctatus":"Ranera de Labios Moteados","Coniophanes fissidens":"Ranera Café","Coniophanes piceivittis":"Ranera Rayada","Conophis lineatus":"Guardacamino Común","Corallus ruschenbergerii":"Boa Arborícola Norteña","Crisantophis nevermanni":"Guardacamino Oscura","Crotalus simus":"Cascabel Neotropical","Dendrophidion apharocybe":"Corredora Quillada","Dendrophidion clarkii":"Corredora Verde","Dendrophidion crybelum":"Corredora Quillada Pacífica","Dendrophidion paucicarinatum":"Corredora de Labios Blancos","Dendrophidion percarinatum":"Corredora de Barras","Dendrophidion rufiterminorum":"Corredora Cabezaroja","Dipsas articulata":"Caracolera Rosada","Dipsas tenuissima":"Caracolera Grisácea","Drymarchon melanurus":"Sabanera Real","Drymobius margaritiferus":"Ranera Común","Drymobius melanotropis":"Ranera Verde","Enuliophis sclateri":"Cabeza Blanca","Enulius flavitorques":"Cabeza Puntiaguda","Epicrates maurus":"Boa Arcoiris","Epictia ater":"Culebra Hilo de Bosque Seco","Erythrolamprus bizona":"Falsa Coral de Nariz Manchada","Erythrolamprus epinephelus":"Falsa Coral de Quebrada","Erythrolamprus mimus":"Falsa Coral de Cabeza Anillada","Geophis brachycephalus":"Culebra de Tierra Costarricense","Geophis downsi":"Culebra de Tierra Negra","Geophis godmani":"Culebra de Tierra de Vientre Amarillo","Geophis hoffmanni":"Culebra de Tierra Común","Geophis ruthveni":"Culebra de Tierra de Collar","Geophis talamancae":"Culebra de Tierra de Cola Negra","Geophis zeledoni":"Culebra de Tierra de Vientre Oscuro","Helminthophis frontalis":"Hormiguera","Hydromorphus concolor":"Camaronera","Hydrophis platurus":"Serpiente de Mar","Imantodes cenchoa":"Dormilona Común","Imantodes gemmistratus":"Dormilona de Bandas","Imantodes inornatus":"Dormilona Salpicada","Lachesis melanocephala":"Plato Negro","Lachesis stenophrys":"Matabuey, Cascabel Muda","Lampropeltis abnorma":"Serpiente de Leche de Tres Colores","Lampropeltis micropholis":"Serpiente de Leche Negra","Leptodeira nigrofasciata":"Ojos de Gato Bandeada","Leptodeira rhombifera":"Ojos de Gato Común","Leptodeira rubricata":"Ojos de Gato de Manglar","Leptodeira septentrionalis":"Ojos de Gato Norteña","Leptodrymus pulcherrimus":"Cabeza Verde","Leptophis depressirostris":"Lora Falsa de Ojos Dorados","Leptophis mexicanus":"Lora Falsa Bronceada","Leptophis nebulosus":"Lora Falsa Enana","Leptophis occidentalis":"Lora Falsa Gigante","Leptophis riveti":"Lora Falsa Azulada","Loxocemus bicolor":"Pitón Excavador","Masticophis mentovarius":"Sabanera de Bosque Seco","Mastigodryas melanolomus":"Corredora Común","Metlapilcoatlus mexicanus":"Mano de Piedra Común","Micrurus alleni":"Coral Gigante de Agua","Micrurus clarki":"Coral de Labios Manchados","Micrurus mosquitensis":"Coral Costarricense","Micrurus multifasciatus":"Coral Gargantilla","Micrurus nigrocinctus":"Coral Centroamericana","Ninia celata":"Culebra de Café Costarricense","Ninia maculata":"Culebra de Café Bandeada","Ninia psephota":"Culebra de Café Cuadriculada","Ninia sebae":"Culebra de Café Rojiza","Nothopsis rugosus":"Culebra Granosa","Oxybelis aeneus":"Bejuquilla Café","Oxybelis brevirostris":"Bejuquilla de Hocico Corto","Oxybelis fulgidus":"Bejuquilla Verde","Oxyrhopus petolarius":"Gargantilla Falsa","Phrynonax poecilonotus":"Pajarera","Pliocercus euryzonus":"Cola de Vidrio Anillada","Porthidium nasutum":"Tamagá Común","Porthidium ophryomegas":"Toboba Chinga","Porthidium porrasi":"Tamagá de Cola Blanca","Porthidium volcanicum":"Tamagá Costarricense","Rhadinaea calligaster":"Hojarasquera de Vientre Manchado","Rhadinaea decorata":"Hojarasquera de Vientre Rojo","Rhadinella godmani":"Hojarasquera de Vientre Amarillo","Rhadinella serperaster":"Hojarasquera Rayada","Rhinobothryum bovallii":"Cabeza de Tortuga","Scaphiodontophis annulatus":"Falsa Coral Variable","Scolecophis atrocinctus":"Comecienpiés","Senticolis triaspis":"Ratonera Centroamericana","Sibon annulatus":"Caracolera de Anillos Rojos","Sibon anthracops":"Caracolera Anillada","Sibon argus":"Caracolera de Cabeza Chata","Sibon dimidiatus":"Caracolera de Bandas Anaranjadas","Sibon lamari":"Caracolera Costarricense","Sibon longifrenis":"Caracolera de Manchas Rojas","Sibon nebulatus":"Caracolera Común","Siphlophis compressus":"Culebra de Ojos Rojos","Spilotes pullatus":"Mica","Stenorrhina degenhardtii":"Alacranera Sureña","Stenorrhina freminvillei":"Alacranera Norteña","Tantilla alticola":"Cabeza Plana Café","Tantilla armillata":"Cabeza Plana de Cuello Negro","Tantilla reticulata":"Cabeza Plana Rayada","Tantilla ruficeps":"Cabeza Plana Lineada","Tantilla schistosa":"Cabeza Plana de Collar","Tantilla supracincta":"Cabeza Plana Anillada","Tantilla vermiformis":"Cabeza Plana de Bosque Seco","Thamnophis proximus":"Culebra Aquática de Cinta","Tretanorhinus nigroluteus":"Culebra de Manglar Quillada","Trimetopon gracile":"Culebra Enana Costarricense","Trimetopon pliolepis":"Culebra Enana de Collar","Trimetopon slevini":"Culebra Enana de Vientre Rojo","Trimorphodon quadruplex":"Toboba Gata","Ungaliophis panamensis":"Boa de las Bromelias","Urotheca decipiens":"Cola de Vidrio de Collar","Urotheca fulviceps":"Cola de Vidrio de Cabeza Roja","Urotheca guentheri":"Cola de Vidrio Rayada","Urotheca myersi":"Cola de Vidrio Panameña","Urotheca pachyura":"Cola de Vidrio Costarricense","Xenodon rabdocephalus":"Falsa Terciopelo","Corallus annulatus":"Boa Arborícola Anulada","Bothriechis nigroadspersus":"Bocaracá Común, Toboba de Pestañas, Oropel"};
+const FACTS={
+ "Bothrops asper":"Causes most of the venomous snakebites in Costa Rica. Common in lowland forest and farmland on both coasts.",
+ "Bothriechis schlegelii":"Named for the raised scales over its eyes. Comes in green, brown and bright yellow (\"oropel\") forms.",
+ "Lachesis stenophrys":"The longest viper in the Americas. Unlike most New World pitvipers, it lays eggs. Caribbean lowland forest.",
+ "Crotalus simus":"The only rattlesnake in Costa Rica. Lives mainly in the dry forest of Guanacaste.",
+ "Micrurus nigrocinctus":"An elapid with strong neurotoxic venom. Shy and rarely bites.",
+ "Hydrophis platurus":"Lives its whole life at sea in the Pacific. Golfo Dulce has a rare all-yellow population.",
+ "Bothriechis lateralis":"Bright green with a pale stripe along each side. Mid-elevation cloud and montane forest.",
+ "Bothriechis nigroviridis":"A highland viper of the Talamanca and central cordilleras, green with black speckles.",
+ "Porthidium nasutum":"Small viper with an upturned snout. Rests coiled in leaf litter on the forest floor.",
+ "Metlapilcoatlus mexicanus":"A very stout, short viper. Formerly placed in the genus Atropoides.",
+ "Boa imperator":"Non-venomous constrictor. Kills prey by squeezing; helps control rodents near farms.",
+ "Corallus annulatus":"Non-venomous tree boa of the Caribbean lowlands, with heat-sensing pits on its lips.",
+ "Oxybelis aeneus":"Rear-fanged with mild venom for lizards; not dangerous to people. Looks like a dry vine.",
+ "Leptophis ahaetulla":"Opens its mouth wide when threatened. Often confused with green vipers.",
+ "Imantodes cenchoa":"Very thin body and huge eyes. Hunts sleeping anoles and frog eggs at night.",
+ "Clelia clelia":"Eats other snakes, including terciopelos. Young ones are red with a black head; adults turn glossy black.",
+ "Spilotes pullatus":"Large, fast and non-venomous. Inflates its throat and vibrates its tail when cornered.",
+ "Ninia sebae":"A small harmless snake that mimics coral snake colours. Eats slugs and earthworms.",
+ "Drymobius margaritiferus":"Harmless and fast. Each scale has a yellow dot. Feeds mostly on frogs."
+};
+const TAG={v:["Venomous – dangerous","v"],m:["Rear-fanged – not dangerous to people","m"],h:["Not dangerous to people","h"]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+
+let pool=[],deck=[],i=0,score=0,streak=0,best=0,missed=[],mode="common",diff="easy",locked=false,cur=null;
+
+async function load(){
+ try{
+  const [es,en]=await Promise.all(["es","en"].map(l=>fetch(API+l).then(r=>{if(!r.ok)throw 0;return r.json()})));
+  const enName={};en.results.forEach(x=>enName[x.taxon.id]=x.taxon.preferred_common_name||"");
+  pool=es.results.filter(x=>x.taxon.default_photo).map(x=>{
+   const t=x.taxon,sci=t.name,gen=sci.split(" ")[0],ph=t.default_photo;
+   const bk=BOOK_ES[sci]||"",esAll=bk||cap(t.preferred_common_name||""),esN=esAll.split(",")[0].trim(),enN=cap(enName[t.id]||"");
+   return {sci,gen,es:esN&&esN!==enN?esN:"",esAll,en:enN,
+    img:ph.medium_url,big:ph.medium_url.replace("/medium.","/large."),
+    credit:ph.attribution||"iNaturalist",url:"https://www.inaturalist.org/taxa/"+t.id,obs:x.count,
+    v:VENOM[gen]?"v":MILD[sci]?"m":"h",f:FACTS[sci]||""};
+  });
+  if(pool.length<4)throw 0;
+  $("loadmsg").textContent=`${es.total_results} snake species recorded in Costa Rica. ${pool.length} have photos and are in the quiz. Choose options and press Start.`;
+  $("go").disabled=false;
+ }catch(e){$("loadmsg").textContent="Could not load the species list. Check your internet connection and reload the page."}
+}
+load();
+
+function main(s){return s.es||s.en||s.sci}
+function label(s){
+ if(mode==="sci")return `<b><em>${esc(s.sci)}</em></b>`;
+ const sub=[s.es&&s.en?s.en:"",s.es||s.en?s.sci:""].filter(Boolean);
+ return `<b>${esc(main(s))}</b>${sub.map((x,k)=>`<span>${k===sub.length-1&&(s.es||s.en)?`<em>${esc(x)}</em>`:esc(x)}</span>`).join("")}`;
+}
+
+function distractors(s){
+ const others=pool.filter(o=>o!==s);
+ let picks=[];
+ if(diff==="hard"){
+  picks=shuffle(others.filter(o=>o.gen===s.gen)).slice(0,3);
+  if(picks.length<3)picks=picks.concat(shuffle(others.filter(o=>o.gen!==s.gen&&o.v===s.v)).slice(0,3-picks.length));
+ }
+ if(picks.length<3)picks=picks.concat(shuffle(others.filter(o=>!picks.includes(o))).slice(0,3-picks.length));
+ return picks;
+}
+
+function start(){
+ mode=$("mode").value;diff=$("diff").value;
+ const n=$("len").value==="all"?pool.length:Math.min(+$("len").value,pool.length);
+ deck=shuffle(pool).slice(0,n);i=0;score=0;streak=0;best=0;missed=[];
+ $("score").textContent=0;$("streak").textContent=0;
+ $("start").classList.add("hide");$("over").classList.add("hide");$("game").classList.remove("hide");
+ ask();
+}
+
+function ask(){
+ locked=false;cur=deck[i];
+ const opts=shuffle([cur,...distractors(cur)]);
+ $("prog").style.width=(i/deck.length*100)+"%";
+ $("qn").textContent=`Question ${i+1} of ${deck.length}: which snake is this?`;
+ $("plate").innerHTML=`<div class="msg">Loading photo…</div><img alt="Photo of a Costa Rican snake" src="${esc(cur.big)}"><a class="credit" href="${esc(cur.url)}" target="_blank" rel="noopener">${esc(cur.credit)}</a>`;
+ const im=$("plate").querySelector("img");
+ im.onerror=()=>{if(im.src!==cur.img)im.src=cur.img};
+ const nx=deck[i+1];if(nx){const p=new Image();p.src=nx.big}
+ $("choices").innerHTML=opts.map(s=>`<button>${label(s)}</button>`).join("");
+ [...$("choices").children].forEach((b,k)=>b.onclick=()=>answer(opts[k],b,opts));
+ $("result").innerHTML="";
+}
+
+function answer(pick,btn,opts){
+ if(locked)return;locked=true;
+ const right=pick===cur;
+ [...$("choices").children].forEach((b,k)=>{b.disabled=true;if(opts[k]===cur)b.classList.add("ok")});
+ if(right){score++;streak++;best=Math.max(best,streak)}else{btn.classList.add("no");streak=0;missed.push(cur)}
+ $("score").textContent=score;$("streak").textContent=streak;
+ const t=TAG[cur.v];
+ const names=[cur.esAll&&cur.esAll!==cur.en?cur.esAll:"",cur.en].filter(Boolean).join(" · ")||cur.sci;
+ $("result").innerHTML=`<div class="card ${right?"":"wrong"}">
+  <h2>${right?"Correct!":"Not quite."} ${esc(names)}</h2>
+  <div class="sci">${esc(cur.sci)}</div>
+  <span class="tag ${t[1]}">${t[0]}</span>
+  ${cur.f?`<div>${esc(cur.f)}</div>`:""}
+  <div><a href="${esc(cur.url)}" target="_blank" rel="noopener">More photos and range map on iNaturalist</a> · ${cur.obs.toLocaleString()} records in Costa Rica</div>
+  <div class="row"><button class="btn" id="next">${i+1<deck.length?"Next":"See results"}</button></div></div>`;
+ $("next").onclick=next;$("next").focus();
+}
+
+function next(){i++;if(i<deck.length)ask();else finish()}
+
+function finish(){
+ $("prog").style.width="100%";
+ $("game").classList.add("hide");
+ const pct=Math.round(score/deck.length*100);
+ const msg=pct===100?"Perfect. Field-guide level.":pct>=70?"Strong herper eyes.":pct>=40?"Getting there.":"Time for another round.";
+ $("over").innerHTML=`<div class="end"><div class="big">${score}/${deck.length}</div><p><b>${msg}</b> Best streak: ${best}.</p>
+  ${missed.length?`<div class="missed"><b>Review these (${missed.length}):</b><ul>${missed.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(main(s))}</a>, <em>${esc(s.sci)}</em></li>`).join("")}</ul></div>`:""}
+  <div class="row" style="justify-content:center">${missed.length?`<button class="btn" id="retry">Retry missed</button>`:""}<button class="btn" id="again">Play again</button><button class="btn alt" id="opts">Change options</button></div></div>`;
+ $("over").classList.remove("hide");
+ $("again").onclick=start;
+ if(missed.length)$("retry").onclick=()=>{deck=shuffle(missed);i=0;score=0;streak=0;best=0;missed=[];$("score").textContent=0;$("streak").textContent=0;$("over").classList.add("hide");$("game").classList.remove("hide");ask()};
+ $("opts").onclick=()=>{$("over").classList.add("hide");$("start").classList.remove("hide")};
+}
+
+$("go").onclick=start;
+document.addEventListener("keydown",e=>{
+ if($("game").classList.contains("hide"))return;
+ if(!locked&&/^[1-4]$/.test(e.key)){const b=$("choices").children[+e.key-1];if(b)b.click()}
+ else if(locked&&e.key==="Enter"&&document.activeElement.id!=="next"){const n=$("next");if(n)n.click()}
+});
+}
+</script>
+</body>
+</html>
