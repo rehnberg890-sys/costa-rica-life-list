@@ -51,6 +51,8 @@ body.playing h1 small{display:none}
 .plate{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center;
  background:radial-gradient(120% 90% at 50% 45%,#243c3d 0%,#0a1415 70%)}
 .plate img{width:100%;height:100%;object-fit:contain;display:block;transform-origin:50% 50%}
+#plate img{transition:transform .35s ease}
+@media(prefers-reduced-motion:reduce){#plate img{transition:none}}
 .plate .msg{position:absolute;inset:auto 16px 16px;color:var(--mist);text-align:center;font-size:15px}
 .plate .credit{position:absolute;right:8px;bottom:8px;max-width:75%;font-size:12px;background:rgba(6,12,13,.72);color:#e7eee9;padding:3px 9px;border-radius:7px;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 a.credit{text-decoration:underline}
@@ -188,6 +190,18 @@ body.playing .note{display:none}
 #regline.ok{color:var(--moss)}#regline.no{color:var(--coral)}
 .install{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;margin-bottom:14px;padding:12px 14px;border-radius:14px;background:#2b2a1a;border:1px solid #4a4020;font-size:15px}
 .install p{margin:0}
+.small{font-size:14px;color:var(--mist)}
+.mixlist{flex-basis:100%;margin-top:6px;font-size:15px}
+.mixlist ul{margin:4px 0 0;padding-left:20px}.mixlist li span{color:var(--mist)}
+.stat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;margin:4px 0}
+.stat .sbar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.stat .sbar i{display:block;height:100%;background:var(--moss)}
+.stat b{font-weight:400}.stat span{color:var(--mist);font-size:14px}
+.stats3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 12px;text-align:center}
+.stats3 div{background:var(--leaf);border-radius:12px;padding:8px}
+.stats3 b{display:block;font:600 28px/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--lamp)}
+.stats3 span{font-size:13px;color:var(--mist)}
+#statsbody h3{font:600 20px/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--mist);margin:14px 0 6px}
 .hide{display:none!important}
 @media(min-width:521px){#plate{aspect-ratio:auto;height:min(55vh,490px)}}
 @media(max-width:520px){
@@ -247,13 +261,28 @@ body.playing .note{display:none}
     </div>
     <button class="btn" id="go" disabled>Start</button>
    </div>
+   <div class="row" style="margin-top:10px"><button class="btn alt" id="gochal" disabled>Send a challenge</button><span class="small">Same snakes for both of you. Uses the settings above.</span></div>
    <div class="row hide" id="mistrow" style="margin-top:12px"></div>
   </div>
+
+  <div class="block daily hide" id="chalblock" aria-live="polite"></div>
 
   <div class="block hide" id="regblock">
    <h2>Where in the world?</h2>
    <p>See a snake, then find where it lives on a spinning globe. Its name shows once you tap the right region. Uses the number of snakes above.</p>
    <button class="btn" id="goreg" disabled>Start region game</button>
+  </div>
+
+  <details class="block" id="statsblock">
+   <summary>Your stats</summary>
+   <div id="statsbody"></div>
+  </details>
+
+  <div class="block" id="offblock">
+   <h2>Play offline</h2>
+   <p id="offtext">Save this section's photos on this device so it works without internet, for example on a flight.</p>
+   <div class="row"><button class="btn alt" id="offgo" disabled>Save for offline</button></div>
+   <div class="bar hide" id="offbar" style="margin-top:10px"><i id="offprog"></i></div>
   </div>
 
   <div class="block" id="badges">
@@ -267,7 +296,7 @@ body.playing .note{display:none}
    <div class="opts">
     <label>Answers as<select id="mode"><option value="common">Common names</option><option value="sci">Scientific names</option></select></label>
         <label>Timer<select id="timer"><option value="0">Off</option><option value="15">15 seconds</option><option value="8">8 seconds</option></select></label>
-    <label>Photo reveal<select id="reveal"><option value="off">Off</option><option value="lamp">Headlamp: light widens</option><option value="zoom">Zoom: starts close up</option></select></label>
+    <label>Photo reveal<select id="reveal"><option value="off">Off</option><option value="lamp">Headlamp: light widens</option><option value="zoom">Zoom: starts close up</option><option value="close">Close-up: tap to zoom out (bonus points)</option></select></label>
    </div>
   </details>
  </section>
@@ -399,12 +428,14 @@ const COUNTRIES={
 }},
  au:{name:"Australia",hash:"australia",lang:"en",where:"in Australia",title:"Snakes of Australia",sub:"Every species recorded: name the snake in the photo",
   place:6744,locale:"en",
-  note:"Species list, names and photos load live from iNaturalist: every snake species with verifiable records in Australia, sea snakes included. Escaped pets (corn snake, California kingsnake) are left out. Blind snakes (Anilios) are very hard to tell apart from photos.",
+  note:"Species list, names and photos load live from iNaturalist: every snake species with verifiable records in Australia, sea snakes included. Escaped pets (corn snake, California kingsnake) are left out. All blind snakes count as one answer, \"Blind snake\", because they can't be told apart from photos.",
   // Elapids (land and sea). Small elapids are listed too, to be safe.
   venom:["Acanthophis", "Aipysurus", "Antaioserpens", "Austrelaps", "Brachyurophis", "Cacophis", "Cryptophis", "Demansia", "Denisonia", "Drysdalia", "Echiopsis", "Elapognathus", "Emydocephalus", "Ephalophis", "Furina", "Hemiaspis", "Hoplocephalus", "Hydrelaps", "Hydrophis", "Laticauda", "Narophis", "Neelaps", "Notechis", "Oxyuranus", "Paroplocephalus", "Pseudechis", "Pseudonaja", "Rhinoplocephalus", "Simoselaps", "Suta", "Tropidechis", "Vermicella"],
   // Rear-fanged: brown tree snake and mangrove/water snakes.
   mild:["Boiga irregularis", "Cerberus australis", "Fordonia leucobalia", "Myron resetari", "Myron richardsonii", "Pseudoferania polylepis"],
-  exclude:["Lampropeltis californiae","Pantherophis guttatus"],
+  exclude:["Lampropeltis californiae","Pantherophis guttatus","Rhinotyphlops lalandei"],
+  // About 45 blind snake species live in Australia; they can't be told apart from photos, so they count as one answer.
+  lump:{grp:"blind",sci:"Typhlopidae",gen:"Anilios",en:"Blind snake",tid:32435,f:"Australia has about 45 blind snake species (mostly Anilios). They live underground, eat ant and termite larvae, and are told apart by scale counts under a microscope, not by photos."},
   local:{},en:{},
   fix:{"Aipysurus duboisii":["https://inaturalist-open-data.s3.amazonaws.com/photos/436899488/medium.jpg","(c) Pauline Fey, some rights reserved (CC BY-NC), uploaded by Pauline Fey"],"Anilios grypus":["https://static.inaturalist.org/photos/34058865/medium.jpg","(c) k_freemantle, all rights reserved, uploaded by k_freemantle"],"Anilios torresianus":["https://inaturalist-open-data.s3.amazonaws.com/photos/177317293/medium.jpg","(c) Wairambar Rainforest, some rights reserved (CC BY), uploaded by Wairambar Rainforest"],"Cacophis harriettae":["https://inaturalist-open-data.s3.amazonaws.com/photos/236767/medium.jpg","(c) teejaybee, some rights reserved (CC BY-NC-ND)"],"Demansia reticulata":["https://static.inaturalist.org/photos/12412236/medium.jpg","(c) Adam Brice, all rights reserved, uploaded by Adam Brice"],"Dendrelaphis calligaster":["https://static.inaturalist.org/photos/12125630/medium.jpg","(c) Christian Langner, all rights reserved, uploaded by Christian Langner"],"Drysdalia coronoides":["https://static.inaturalist.org/photos/388816457/medium.jpg","(c) Tom Frisby, all rights reserved, uploaded by Tom Frisby"],"Lielaphis australis":["https://inaturalist-open-data.s3.amazonaws.com/photos/219150593/medium.jpeg","(c) Daniel Liepack, some rights reserved (CC BY-NC), uploaded by Daniel Liepack"],"Morelia bredli":["https://static.inaturalist.org/photos/231388109/medium.jpg","(c) Dan Ashdown, all rights reserved, uploaded by Dan Ashdown"],"Pseudonaja affinis":["https://static.inaturalist.org/photos/12693494/medium.jpg","(c) Adam Brice, all rights reserved, uploaded by Adam Brice"],"Pseudonaja guttata":["https://static.inaturalist.org/photos/68011027/medium.jpeg","(c) Steven Lippis, all rights reserved, uploaded by Steven Lippis"],"Simoselaps littoralis":["https://inaturalist-open-data.s3.amazonaws.com/photos/428182/medium.jpg","(c) John Sullivan, some rights reserved (CC BY-NC), uploaded by John Sullivan"]},
   facts:{"Oxyuranus microlepidotus": "Has the most toxic venom of any land snake, but lives in remote inland Australia and bites are very rare.", "Oxyuranus scutellatus": "A large, fast elapid of northern and eastern Australia. Antivenom has made deaths rare.", "Pseudonaja textilis": "Causes more snakebite deaths in Australia than any other snake. Common around farms and towns.", "Notechis scutatus": "Banded or plain; lives in cool, wet places across southern Australia, including Tasmania and islands.", "Pseudechis porphyriacus": "A shy snake of creeks and swamps in eastern Australia. Bites are rarely serious.", "Pseudechis australis": "Also called the King Brown. One of the largest venomous snakes in Australia; eats other snakes.", "Acanthophis antarcticus": "Lures prey by wiggling its grub-like tail tip, then strikes fast.", "Morelia spilota": "A python found across much of Australia, often living in roofs and sheds.", "Morelia viridis": "Young are yellow or red, turning green as they grow.", "Aspidites melanocephalus": "Basks with its black head out of a burrow to warm up quickly. Eats other snakes, even venomous ones.", "Antaresia perthensis": "The world's smallest python, rarely longer than 60 cm.", "Boiga irregularis": "Introduced to Guam, where it wiped out most of the island's native forest birds.", "Dendrelaphis punctulatus": "A fast, harmless tree snake, often found in gardens in eastern Australia.", "Tropidonophis mairii": "One of few Australian animals that can eat young cane toads without dying.", "Vermicella annulata": "When disturbed, it lifts loops of its black-and-white body off the ground.", "Hoplocephalus bungaroides": "Threatened; lives among sandstone outcrops near Sydney.", "Indotyphlops braminus": "Introduced in plant pots. All are female and reproduce without males.", "Acrochordus arafurae": "Spends almost its whole life in water; its baggy skin is covered in rough scales.", "Emydocephalus annulatus": "Eats only fish eggs, so its fangs and venom are tiny.", "Hydrophis platurus": "Drifts in the open ocean its whole life, feeding on small fish at the surface."}},
@@ -443,6 +474,17 @@ function extraPhotos(t,s){
 const mkey=k=>"snakequiz-mistakes-"+k;
 function loadMist(k){try{return JSON.parse(localStorage.getItem(mkey(k))||"{}")||{}}catch(e){return {}}}
 function saveMist(k,m){try{localStorage.setItem(mkey(k),JSON.stringify(m))}catch(e){}}
+// Mix-ups: how often she picked B when the snake was A, per section. Key "A|B".
+const xkey=k=>"snakequiz-mix-"+k;
+function loadMix(k){try{return JSON.parse(localStorage.getItem(xkey(k))||"{}")||{}}catch(e){return {}}}
+function saveMix(k,m){try{localStorage.setItem(xkey(k),JSON.stringify(m))}catch(e){}}
+// Pairs in this section, most mixed up first, counting both directions together.
+function mixPairs(){
+ const m=loadMix(country),by=new Map(pool.map(s=>[s.sci,s])),acc={};
+ for(const [k,n] of Object.entries(m)){const [a,b]=k.split("|");if(!by.has(a)||!by.has(b))continue;const key=[a,b].sort().join("|");acc[key]=(acc[key]||0)+n}
+ return Object.entries(acc).map(([k,n])=>{const [a,b]=k.split("|");return {a:by.get(a),b:by.get(b),n}}).sort((x,y)=>y.n-x.n);
+}
+const mixCount=(a,b)=>{const m=loadMix(country);return (m[a.sci+"|"+b.sci]||0)+(m[b.sci+"|"+a.sci]||0)};
 // Weighted shuffle (Efraimidis–Spirakis): species with more mistakes tend to come first.
 function weighted(list,m){return list.map(s=>[Math.random()**(1/(1+2*(m[s.sci]||0))),s]).sort((a,b)=>b[0]-a[0]).map(x=>x[1])}
 const GROUP_LABEL={viper:"a viper",elapid:"an elapid (cobra, mamba, krait or coral snake family)",sea:"a sea snake",boa:"a boa or python",blind:"a blind snake",dipsadine:"a colubrid",colubrine:"a colubrid",natricine:"a colubrid",colubrid:"a colubrid or related typical snake",stiletto:"a stiletto snake (mole viper)"};
@@ -544,7 +586,19 @@ async function fetchPool(key){
    v:c.venom.includes(gen)?"v":c.mild.includes(sci)?"m":"h",f:c.facts[sci]||"",grp:groupOf(t)};
  });
  list.sort((x,y)=>x.sci<y.sci?-1:1);
- return {list,total:loc.total_results};
+ const species=list.length;
+ // Lump look-alike groups that photos can't separate (Australia's blind snakes) into one answer.
+ if(c.lump){
+  const L=c.lump,grp=list.filter(s=>s.grp===L.grp);
+  if(grp.length>1){
+   const one={sci:L.sci,gen:L.gen,en:L.en,loc:"",locAll:"",ro:"",tid:L.tid,pid:0,fixed:true,
+    photos:grp.map(s=>s.photos[0]),url:"https://www.inaturalist.org/taxa/"+L.tid,obs:grp.reduce((a,s)=>a+s.obs,0),
+    v:"h",f:L.f,grp:L.grp,lumped:grp.map(s=>s.sci)};
+   list.splice(0,list.length,...list.filter(s=>s.grp!==L.grp),one);
+   list.sort((x,y)=>x.sci<y.sci?-1:1);
+  }
+ }
+ return {list,total:loc.total_results,species};
 }
 
 async function loadExtras(key){
@@ -561,13 +615,16 @@ async function loadExtras(key){
 }
 
 function renderMist(){
- renderBadges();
+ renderBadges();renderStats();renderOffline();renderChal();
  const m=loadMist(country),n=pool.filter(s=>m[s.sci]>0).length,row=$("mistrow");
- if(!n){row.classList.add("hide");row.innerHTML="";return}
+ if(!n&&!mixPairs().length){row.classList.add("hide");row.innerHTML="";return}
  row.classList.remove("hide");
- row.innerHTML=`<button class="btn alt" id="practice">Practice my mistakes (${n})</button><button class="linkbtn" id="forget">Forget my mistakes</button>`;
+ const mp=mixPairs();
+ row.innerHTML=`<button class="btn alt" id="practice">Practice my mistakes (${n})</button>${mp.length?`<button class="btn alt" id="mixgo">Practice my mix-ups (${mp.length})</button>`:""}<button class="linkbtn" id="forget">Forget my mistakes</button>
+  ${mp.length?`<div class="mixlist"><b>Snakes you mix up</b><ul>${mp.slice(0,5).map(x=>`<li translate="no">${esc(main(x.a))} ↔ ${esc(main(x.b))} <span>${x.n}×</span></li>`).join("")}</ul></div>`:""}`;
  $("practice").onclick=()=>{readSettings();begin(weighted(pool.filter(s=>m[s.sci]>0),m))};
- $("forget").onclick=()=>{saveMist(country,{});renderMist()};
+ if(mp.length)$("mixgo").onclick=()=>{readSettings();const set=new Set();mp.slice(0,12).forEach(x=>{set.add(x.a);set.add(x.b)});begin(shuffle([...set]),{mix:true})};
+ $("forget").onclick=()=>{saveMist(country,{});saveMix(country,{});renderMist()};
 }
 
 async function pick(key){
@@ -576,7 +633,7 @@ async function pick(key){
  $("title").firstChild.textContent=C.title;$("sub").textContent=C.sub;
  document.title=C.title+" Quiz";$("srcnote").textContent=C.note;
  if(location.hash.slice(1)!==C.hash)history.replaceState(null,"","#"+C.hash);
- $("go").disabled=true;$("goreg").disabled=true;$("daily").disabled=true;pool=[];$("mistrow").classList.add("hide");
+ $("go").disabled=true;$("goreg").disabled=true;$("gochal").disabled=true;$("offgo").disabled=true;$("chalblock").classList.add("hide");$("daily").disabled=true;pool=[];$("mistrow").classList.add("hide");
  $("regblock").classList.toggle("hide",!C.list);renderBadges();
  setHero("Loading the species list from iNaturalist…");
  try{
@@ -584,8 +641,8 @@ async function pick(key){
   if(country!==key)return;
   pool=cache[key].list;
   if(pool.length<4)throw 0;
-  setHero(C.list?`${pool.length} notable snakes from around the world.`:`${pool.length} snake species recorded in ${C.name}.`);
-  $("go").disabled=false;$("goreg").disabled=false;
+  setHero(C.list?`${pool.length} notable snakes from around the world.`:`${cache[key].species||pool.length} snake species recorded in ${C.name}.`);
+  $("go").disabled=false;$("goreg").disabled=false;$("gochal").disabled=false;
   try{localStorage.setItem(tkey(key),pool.length)}catch(e){}
   renderMist();
   loadExtras(key);
@@ -610,6 +667,7 @@ function distractors(s){
  const tiers=diff==="easy"?[()=>true]:[...(diff==="hard"?[o=>o.gen===s.gen]:[]),o=>o.grp===s.grp&&near(o),o=>o.grp===s.grp,o=>SUP[o.grp]===SUP[s.grp]&&near(o),o=>SUP[o.grp]===SUP[s.grp],o=>o.v===s.v,()=>true];
  const want=diff==="hard"&&!daily?5:3;
  const picks=[];
+ if(mixMode)for(const x of mixPairs()){const o=x.a===s?x.b:x.b===s?x.a:null;if(o&&picks.length<want&&!picks.includes(o))picks.push(o)}
  for(const t of tiers){for(const o of others){if(picks.length<want&&!picks.includes(o)&&t(o))picks.push(o)}}
  return picks;
 }
@@ -618,7 +676,10 @@ function distractors(s){
 let timerSec=0,reveal="off",daily=false,quitEarly=false,points=0,lifeFifty=0,lifeHint=0,usedLife=false,qStart=0,tick=null,raf=0,askTok=0;
 let dailyDate=null,dailyFirst=false,marks="";
 let regMode=false,phase=0,regScore=0,regRight=false,regPicked=null;
+let chal=null,chalFirst=false,mixMode=false,closeStep=0,closeAt=[50,50];
 const REVEAL_SEC=10;
+// Close-up: starts on a small patch of the photo; each "Zoom out" shows more. Fewer steps, more points.
+const CLOSE_SCALE=[4,2.6,1.6,1],CLOSE_MULT=[2,1.6,1.3,1];
 const reduceMotion=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Daily 10. A new set starts at midnight Japan time (UTC+9, no daylight saving). Daily #1 is 1 December 2026.
@@ -643,11 +704,111 @@ function untilReset(){
 function seeded(str){let h=1779033703;for(const ch of str)h=Math.imul(h^ch.charCodeAt(0),3432918353),h=h<<13|h>>>19;let a=h>>>0;
  return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
+// ---------- Stats (kept on this device) ----------
+const SKEY="snakequiz-stats";
+function loadStats(){try{return JSON.parse(localStorage.getItem(SKEY)||"null")||{d:{},sec:{},grp:{},reg:{},best:0}}catch(e){return {d:{},sec:{},grp:{},reg:{},best:0}}}
+const localDay=(t=new Date())=>`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`;
+const GROUP_NAME={viper:"Vipers",elapid:"Elapids (cobras, mambas, kraits, coral snakes)",sea:"Sea snakes",boa:"Boas and pythons",blind:"Blind snakes",colubrid:"Colubrids and other typical snakes",stiletto:"Stiletto snakes"};
+function recordStat(right,s,kind){
+ const st=loadStats(),bump=(o,k)=>{o[k]=o[k]||[0,0];o[k][0]++;if(right)o[k][1]++};
+ const day=localDay();st.d[day]=(st.d[day]||0)+1;
+ if(kind==="region"){bump(st.sec,"regions");for(const r of s.reg||[])bump(st.reg,r)}
+ else{bump(st.sec,country);bump(st.grp,SUP[s.grp]==="colubrid"&&s.grp!=="blind"?"colubrid":s.grp)}
+ st.best=Math.max(st.best||0,streak);
+ try{localStorage.setItem(SKEY,JSON.stringify(st))}catch(e){}
+}
+function dayStreak(d){let n=0;const t=new Date();if(!d[localDay(t)])t.setDate(t.getDate()-1);while(d[localDay(t)]){n++;t.setDate(t.getDate()-1)}return n}
+function renderStats(){
+ const st=loadStats(),secs=Object.values(st.sec).reduce((a,x)=>[a[0]+x[0],a[1]+x[1]],[0,0]);
+ if(!secs[0]){$("statsbody").innerHTML=`<p class="small">Play a round and your stats show here.</p>`;return}
+ const row=(name,x)=>`<div class="stat"><b translate="no">${esc(name)}</b><span>${x[1]}/${x[0]} · ${Math.round(x[1]/x[0]*100)}%</span><div class="sbar"><i style="width:${x[1]/x[0]*100}%"></i></div></div>`;
+ const secName=k=>k==="regions"?"Where in the world? (first try)":COUNTRIES[k]?(COUNTRIES[k].list?"World":COUNTRIES[k].name):k;
+ const sorted=o=>Object.entries(o).sort((a,b)=>b[1][0]-a[1][0]);
+ $("statsbody").innerHTML=`<div class="stats3"><div><b>${secs[0].toLocaleString()}</b><span>snakes answered</span></div><div><b>${dayStreak(st.d)}</b><span>days in a row</span></div><div><b>${st.best||0}</b><span>best streak</span></div></div>
+  <h3>By section</h3>${sorted(st.sec).map(([k,x])=>row(secName(k),x)).join("")}
+  <h3>By kind of snake</h3>${sorted(st.grp).map(([k,x])=>row(GROUP_NAME[k]||k,x)).join("")}
+  ${Object.keys(st.reg).length?`<h3>By world region (region game)</h3>${sorted(st.reg).map(([k,x])=>row(REGIONS[k]||k,x)).join("")}`:""}
+  <p class="small" style="margin-top:12px">Right answers out of all answers. Kept on this device only.</p>`;
+}
+
+// ---------- Challenges: a seeded round anyone can replay from a link ----------
+const ckey=c=>"snakequiz-chal-"+c;
+function loadChal(c){try{return JSON.parse(localStorage.getItem(ckey(c))||"null")}catch(e){return null}}
+function saveChal(c,o){try{localStorage.setItem(ckey(c),JSON.stringify(o))}catch(e){}}
+const LVL_NAME={easy:"Easy",normal:"Medium",hard:"Hard",expert:"Expert"};
+const chalURL=(ch,rec)=>`${location.origin}${location.pathname}?ch=${ch.seed}-${ch.n}-${ch.lvl}-${ch.t}${rec?`&r=${rec.s}-${rec.n}-${rec.p}`:""}#${C.hash}`;
+const chalDesc=ch=>`${ch.n} ${LVL_NAME[ch.lvl]||"Medium"} snakes from ${C.list?"the World":C.name}${ch.t?`, ${ch.t} seconds each`:""}`;
+function chalText(ch,rec){return `Snake quiz challenge: ${chalDesc(ch)}. I got ${rec.s}/${rec.n}, ${rec.p.toLocaleString()} points.${ch.them?` You got ${ch.them.s}/${ch.them.n}, ${ch.them.p.toLocaleString()} points.`:" Can you beat me?"}\n${chalURL(ch,rec)}`}
+// A challenge opened from a link: ?ch=seed-n-level-timer&r=score-n-points
+const linkChal=(()=>{const q=new URLSearchParams(location.search),c=q.get("ch");if(!c)return null;const m=c.match(/^([a-z0-9]{4,12})-(\d{1,3})-(easy|normal|hard|expert)-(\d{1,2})$/);if(!m)return null;
+ const r=(q.get("r")||"").match(/^(\d{1,3})-(\d{1,3})-(\d{1,7})$/);
+ return {seed:m[1],n:+m[2],lvl:m[3],t:+m[4],code:c,them:r?{s:+r[1],n:+r[2],p:+r[3]}:null,hash:location.hash.slice(1)}})();
+function chalDeck(ch){return pool.map(s=>[seeded(ch.seed+"|"+country+"|"+s.sci)(),s]).sort((a,b)=>a[0]-b[0]).slice(0,Math.min(ch.n,pool.length)).map(x=>x[1])}
+function startChal(ch){
+ mode="common";diff=ch.lvl;timerSec=ch.t;reveal="off";
+ begin(chalDeck(ch),{chal:ch});
+}
+function newChal(){
+ readSettings();
+ const v=(document.querySelector('input[name="len"]:checked')||{}).value||"10";
+ const n=v==="all"?Math.min(pool.length,100):Math.min(+v,pool.length);
+ const seed=Math.random().toString(36).slice(2,10).replace(/[^a-z0-9]/g,"")||"snake1";
+ const ch={seed,n,lvl:diff,t:timerSec,them:null};ch.code=`${ch.seed}-${ch.n}-${ch.lvl}-${ch.t}`;
+ startChal(ch);
+}
+function renderChal(){
+ const ch=linkChal,b=$("chalblock");
+ if(!ch||ch.hash!==C.hash||!pool.length){b.classList.add("hide");return}
+ const mine=loadChal(ch.code);
+ b.classList.remove("hide");
+ b.innerHTML=`<h2>Challenge</h2><p>${esc(chalDesc(ch))}.${ch.them?` Their score: <b>${ch.them.s}/${ch.them.n}, ${ch.them.p.toLocaleString()} points</b>.`:""}</p>
+  ${mine?`<p>Your score: <b>${mine.s}/${mine.n}, ${mine.p.toLocaleString()} points</b>${mine.a<mine.n?` (stopped after ${mine.a})`:""}.</p>`:""}
+  <div class="row"><button class="btn ${mine?"alt":""}" id="chalgo">${mine?"Replay for practice":"Play the challenge"}</button>${mine?`<button class="btn" id="chalsend">Send my score back</button>`:""}</div>
+  <textarea id="chaltxt" class="share hide" readonly rows="4" aria-label="Result to copy"></textarea>`;
+ $("chalgo").onclick=()=>startChal(ch);
+ if(mine)$("chalsend").onclick=()=>shareResult(chalText(ch,mine),$("chalsend"),$("chaltxt"));
+}
+
+// ---------- Save for offline: the first photo of every species (large and small) ----------
+const okey=k=>"snakequiz-offline-"+k;
+function offlineURLs(){const u=new Set();pool.forEach(s=>{const p=s.photos[0];u.add(p.big);u.add(p.img)});return [...u]}
+function renderOffline(){
+ const btn=$("offgo");btn.disabled=!pool.length||!("serviceWorker" in navigator)||!navigator.serviceWorker.controller;
+ if(!pool.length)return;
+ let rec=null;try{rec=JSON.parse(localStorage.getItem(okey(country))||"null")}catch(e){}
+ const mb=Math.max(1,Math.round(pool.length*.25));
+ if(!navigator.serviceWorker||!navigator.serviceWorker.controller){$("offtext").textContent="Offline saving needs the app to finish setting up. Reload the page once, then try again.";return}
+ $("offtext").textContent=rec&&rec.n===pool.length?`Saved on this device (${rec.n} snakes, ${rec.date}). Without internet, each snake shows its saved photo.`:`Save one photo of each of the ${pool.length} snakes in this section on this device (about ${mb} MB), so it works without internet, for example on a flight.`;
+ btn.textContent=rec&&rec.n===pool.length?"Update saved photos":"Save for offline";
+}
+let offBusy=false;
+async function saveOffline(){
+ if(offBusy||!navigator.serviceWorker.controller)return;offBusy=true;
+ const key=country,urls=offlineURLs(),total=urls.length,btn=$("offgo");
+ btn.disabled=true;$("offbar").classList.remove("hide");
+ try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
+ let done=0,fail=0;
+ for(let k=0;k<urls.length;k+=24){
+  if(country!==key)break;
+  const batch=urls.slice(k,k+24);
+  const r=await new Promise(res=>{const ch=new MessageChannel();ch.port1.onmessage=e=>res(e.data);navigator.serviceWorker.controller.postMessage({type:"save",urls:batch},[ch.port2]);setTimeout(()=>res({done:batch.length,fail:batch.length}),60000)});
+  done+=r.done;fail+=r.fail;
+  $("offprog").style.width=(done/total*100)+"%";
+  $("offtext").textContent=`Saving photos… ${Math.round(done/total*100)}%`;
+ }
+ offBusy=false;btn.disabled=false;$("offbar").classList.add("hide");
+ if(country!==key)return;
+ if(fail>total*.1){$("offtext").textContent=`${fail} of ${total} photos did not save. Check the connection and tap Save again; photos already saved are kept.`;return}
+ try{localStorage.setItem(okey(key),JSON.stringify({n:pool.length,date:new Date().toLocaleDateString()}))}catch(e){}
+ renderOffline();$("sr").textContent="Photos saved for offline.";
+}
+
 function setHud(){$("score").textContent=score;$("streak").textContent=streak;$("points").textContent=points.toLocaleString()}
 
 function begin(list,opts={}){
  daily=!!opts.daily;regMode=!!opts.reg&&!daily;regScore=0;quitEarly=false;marks="";
- if(!daily)rnd=Math.random;
+ chal=opts.chal||null;mixMode=!!opts.mix;
+ if(!daily&&!chal)rnd=Math.random;
  pool.forEach(s=>s.queued=null);
  deck=list;i=0;score=0;streak=0;best=0;missed=[];points=0;
  lifeFifty=lifeHint=Math.max(1,Math.floor(deck.length/10));
@@ -656,6 +817,7 @@ function begin(list,opts={}){
   // The first try counts from the first question: leaving or reloading keeps what was answered so far.
   if(dailyFirst)saveDaily(dailyDate,{s:0,n:deck.length,p:0,a:0,m:""});
  }
+ if(chal){chalFirst=!loadChal(chal.code);if(chalFirst)saveChal(chal.code,{s:0,n:deck.length,p:0,a:0,m:""})}
  setHud();
  document.body.classList.add("playing");
  $("start").classList.add("hide");$("over").classList.add("hide");$("game").classList.remove("hide");
@@ -675,7 +837,7 @@ function start(){
 function startReg(){
  readSettings();
  const v=(document.querySelector('input[name="len"]:checked')||{}).value||"10";
- timerSec=0; // the region game has no timer
+ timerSec=0;reveal="off"; // the region game has no timer or photo reveal
  const list=pool.filter(s=>s.reg&&s.reg.length);
  const n=v==="all"?list.length:Math.min(+v,list.length);
  begin(weighted(list,loadMist("world-regions")).slice(0,n),{reg:true});
@@ -693,7 +855,7 @@ function startDaily(){
 // A different photo from last time when the species has more than one. The Daily 10 always uses the first photo.
 function choosePhoto(s){
  const n=s.photos.length;
- if(n===1||daily)return s.photos[0];
+ if(n===1||daily||chal||!navigator.onLine)return s.photos[0]; // fixed rounds and offline use the first photo (the one saved for offline)
  let k;do{k=Math.random()*n|0}while(k===s.lastPhoto);
  s.lastPhoto=k;return s.photos[k];
 }
@@ -704,6 +866,7 @@ const shortCredit=c=>c.replace(/,\s*uploaded by.*$/i,"").replace(/,\s*(some|all|
 function applyReveal(p){
  const im=$("plate").querySelector("img");if(!im)return;
  if(reveal==="zoom")im.style.transform=`scale(${(2.6-1.6*p).toFixed(3)})`;
+ if(reveal==="close"){im.style.transformOrigin=`${closeAt[0]}% ${closeAt[1]}%`;im.style.transform=`scale(${p>=1?1:CLOSE_SCALE[closeStep]})`}
  if(reveal==="lamp"){
   const r=12+88*p,m=p>=1?"none":`radial-gradient(circle at 50% 50%,#000 ${r}%,rgba(0,0,0,.04) ${r+16}%)`;
   im.style.webkitMaskImage=m;im.style.maskImage=m;
@@ -719,7 +882,7 @@ function revealLoop(){
 function startClock(tok){
  if(tok!==askTok||qStart||locked)return;
  qStart=performance.now();
- if(reveal!=="off")raf=requestAnimationFrame(revealLoop);
+ if(reveal==="lamp"||reveal==="zoom")raf=requestAnimationFrame(revealLoop);
  if(!timerSec)return;
  let last=qStart;
  tick=setInterval(()=>{
@@ -819,7 +982,7 @@ function regionDone(gaveUp){
  const gained=gaveUp?0:TRY_PTS[Math.min(gTries,3)];
  if(first){score++;streak++;best=Math.max(best,streak);regScore++;if(streak>=5&&streak%5===0)celebrate(`${streak} in a row!`)}
  else{streak=0;missed.push(cur)}
- points+=gained;marks+=first?"✓":"✗";setHud();
+ points+=gained;marks+=first?"✓":"✗";setHud();recordStat(first,cur,"region");
  if(G){G.sel=null;cur.reg.forEach(r=>G.good.add(r));G.show(cur.reg)}
  $("gcheck").disabled=true;$("gshow").disabled=true;
  const m=loadMist("world-regions"),was=m[cur.sci]||0;
@@ -923,15 +1086,19 @@ function ask(){
  locked=false;cur=deck[i];usedLife=false;qStart=0;stopClock();
  const tok=++askTok;
  if(daily)rnd=seeded(dailyDate+"|"+country+"|q"+i); // each Daily question has its own seed
+ else if(chal)rnd=seeded(chal.seed+"|"+country+"|q"+i);
  const opts=shuffle([cur,...distractors(cur)]);
  $("prog").style.width=(i/deck.length*100)+"%";
- $("qn").textContent=`${daily?`Daily #${dayNo(dailyDate)}: `:regMode?"Where in the world? ":""}${i+1} of ${deck.length}`;
+ $("qn").textContent=`${daily?`Daily #${dayNo(dailyDate)}: `:chal?"Challenge: ":mixMode?"Mix-ups: ":regMode?"Where in the world? ":""}${i+1} of ${deck.length}`;
  const ph=photoFor(cur);cur.shown=ph;
  $("plate").innerHTML=`<div class="msg">Loading photo…</div><img alt="Photo of the snake to identify" src="${esc(ph.big)}"><span class="credit">${esc(shortCredit(ph.credit))}</span>`;
+ closeStep=0;closeAt=[30+Math.random()*40,30+Math.random()*40];
  applyReveal(0);
  const im=$("plate").querySelector("img"),msg=$("plate").querySelector(".msg");
  im.onload=()=>{if(tok!==askTok)return;msg.remove();startClock(tok)};
- im.onerror=()=>{if(tok!==askTok)return;if(im.src!==ph.img)im.src=ph.img;else{msg.textContent="The photo did not load. Answer anyway, or end the round.";startClock(tok)}};
+ // If this photo fails (for example offline), try the smaller copy, then the species' first photo, which "Save for offline" keeps.
+ const tries=[ph.img,cur.photos[0].big,cur.photos[0].img].filter((u,k,a)=>u&&u!==ph.big&&a.indexOf(u)===k);
+ im.onerror=()=>{if(tok!==askTok)return;const u=tries.shift();if(u){if(u===cur.photos[0].big||u===cur.photos[0].img)cur.shown=cur.photos[0];im.src=u}else{msg.textContent="The photo did not load. Answer anyway, or end the round.";startClock(tok)}};
  if(!daily)setTimeout(()=>startClock(tok),4000); // free play: start anyway if the photo is slow
  $("tbar").style.width="100%";$("tsec").textContent=timerSec||"";
  $("trow").classList.remove("low","done");$("trow").classList.toggle("hide",!timerSec);
@@ -947,7 +1114,8 @@ function ask(){
 
 // Lifelines: 50/50 removes two wrong answers; Hint shows the range (World) or the genus. Using one halves that question's points.
 function renderLife(){
- $("life").innerHTML=`<button class="btn alt ${$("typeform")?"hide":""}" id="l50" ${lifeFifty?"":"disabled"}>50/50 (${lifeFifty} left)</button><button class="btn alt" id="lhint" ${lifeHint?"":"disabled"}>Hint (${lifeHint} left)</button>`;
+ $("life").innerHTML=(reveal==="close"&&!regMode&&closeStep<3?`<button class="btn" id="lzoom">Zoom out (×${CLOSE_MULT[closeStep+1]} points)</button>`:"")+`<button class="btn alt ${$("typeform")?"hide":""}" id="l50" ${lifeFifty?"":"disabled"}>50/50 (${lifeFifty} left)</button><button class="btn alt" id="lhint" ${lifeHint?"":"disabled"}>Hint (${lifeHint} left)</button>`;
+ if($("lzoom"))$("lzoom").onclick=()=>{if(locked||closeStep>=3)return;closeStep++;applyReveal(0);renderLife();if($("lzoom"))$("lzoom").focus()};
  $("l50").onclick=()=>{
   if(!lifeFifty||locked)return;lifeFifty--;usedLife=true;
   const wrong=[...$("choices").children].filter((b,k)=>cur.opts[k]!==cur&&!b.disabled);
@@ -975,10 +1143,10 @@ function answer(pickd,btn,typed){
  if(right){
   score++;streak++;best=Math.max(best,streak);
   // Points: 100 for a right answer, up to 100 more for speed (with timer or reveal), times a streak bonus; halved if a lifeline was used.
-  const T=timerSec||(reveal!=="off"?REVEAL_SEC:0);
+  const T=timerSec||(reveal==="lamp"||reveal==="zoom"?REVEAL_SEC:0);
   const speed=T&&isFinite(elapsed)?Math.round(100*Math.max(0,1-elapsed/T)):0;
   const mult=streak>=10?2:streak>=5?1.5:streak>=3?1.2:1;
-  gained=Math.round((100+speed)*mult*(usedLife?.5:1));
+  gained=Math.round((100+speed)*mult*(usedLife?.5:1)*(reveal==="close"?CLOSE_MULT[closeStep]:1));
   points+=gained;
   if(streak>=5&&streak%5===0)celebrate(`${streak} in a row!`);
   const named=loadNamed(country);
@@ -990,12 +1158,15 @@ function answer(pickd,btn,typed){
   }
  }else{
   if(btn)btn.classList.add("no");streak=0;missed.push(cur);
+  if(pickd&&pickd!==cur){const mx=loadMix(country),k=cur.sci+"|"+pickd.sci;mx[k]=(mx[k]||0)+1;saveMix(country,mx)}
  }
+ recordStat(right,cur);
  marks+=right?"✓":"✗";
  const m=loadMist(country),was=m[cur.sci]||0;
  if(right){if(was>1)m[cur.sci]=was-1;else delete m[cur.sci]}else m[cur.sci]=Math.min(was+2,6);
  saveMist(country,m);
  if(daily&&dailyFirst)saveDaily(dailyDate,{s:score,n:deck.length,p:points,a:i+1,m:marks});
+ if(chal&&chalFirst)saveChal(chal.code,{s:score,n:deck.length,p:points,a:i+1,m:marks});
  setHud();
  // After answering, the credit becomes a link to the species page.
  const cr=$("plate").querySelector(".credit");
@@ -1011,6 +1182,8 @@ function answer(pickd,btn,typed){
   <div class="sci" translate="no">${esc(cur.sci)}</div>
   <span class="tag ${t[1]}">${t[0]}</span>
   ${explain(right,pickd)}
+  ${!right&&pickd&&pickd!==cur&&mixCount(cur,pickd)>=2?`<p class="why"><b>You've mixed these two up ${mixCount(cur,pickd)} times.</b> They're on your mix-ups list.</p>`:""}
+  ${cur.lumped?`<div class="why"><p>Counts for any of ${cur.lumped.length} blind snake species.</p></div>`:""}
   ${cur.f?`<div class="why"><p>${esc(cur.f)}</p></div>`:""}
   <div class="more"><a href="${esc(cur.url)}" target="_blank" rel="noopener">More photos and range map on iNaturalist</a> (${cur.obs.toLocaleString()} records ${esc(C.where)})</div>
   <button class="btn next" id="next">${i+1<deck.length?"Next snake":"See results"}</button>
@@ -1040,6 +1213,16 @@ function finish(){
  const pct=Math.round(score/deck.length*100);
  const msg=pct===100?"Perfect!":pct>=70?"Excellent!":pct>=40?"Good try.":"Keep practising.";
  let dailyNote="",shareText="";
+ if(chal){
+  const saved=loadChal(chal.code);
+  const rec=chalFirst?(saved||{s:score,n:deck.length,p:points,a:deck.length,m:marks}):saved;
+  if(rec)shareText=chalText(chal,rec);
+  const them=chal.them;
+  const vs=them&&rec?(rec.p>them.p?"You beat them!":rec.p<them.p?"They win this one.":"A tie!"):"";
+  dailyNote=`<p>${them?`Their score: ${them.s}/${them.n}, ${them.p.toLocaleString()} points. `:""}${chalFirst?"":`Practice replay. Your first try: ${rec.s}/${rec.n}, ${rec.p.toLocaleString()} points. `}<b>${vs}</b></p>
+   ${rec&&rec.m?`<p class="marks" aria-label="Right and wrong answers in order">${esc(rec.m)}</p>`:""}
+   <div class="row" style="justify-content:center"><button class="btn" id="copy">${them?"Send my score back":"Send this challenge"}</button></div><textarea id="sharetxt" class="share hide" readonly rows="4" aria-label="Challenge to copy"></textarea>`;
+ }
  if(daily){
   const saved=loadDaily(dailyDate);
   const rec=dailyFirst?(saved||{s:score,n:deck.length,p:points,a:deck.length,m:marks}):saved;
@@ -1052,7 +1235,7 @@ function finish(){
   ${regMode?`<p>Right on the first try: ${regScore}/${deck.length}.</p>`:""}
   ${dailyNote}
   ${missed.length?`<div class="missed"><b>Review these (${missed.length}):</b><ul>${missed.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener" translate="no">${esc(main(s))}</a>, <em translate="no">${esc(s.sci)}</em></li>`).join("")}</ul></div>`:""}
-  <div class="row" style="justify-content:center">${missed.length?`<button class="btn" id="retry">Retry the ones I missed</button>`:""}<button class="btn ${missed.length||daily?"alt":""}" id="again">${regMode?"New region round":"New free-play round"}</button><button class="btn alt" id="opts">Back to start</button></div></div>`;
+  <div class="row" style="justify-content:center">${missed.length?`<button class="btn" id="retry">Retry the ones I missed</button>`:""}<button class="btn ${missed.length||daily||chal?"alt":""}" id="again">${regMode?"New region round":"New free-play round"}</button><button class="btn alt" id="opts">Back to start</button></div></div>`;
  $("over").classList.remove("hide");
  window.scrollTo(0,0);$("bigscore").focus({preventScroll:true});
  if(pct===100&&deck.length>=5)celebrate("Perfect round!");
@@ -1060,6 +1243,7 @@ function finish(){
  if(missed.length){const rm=regMode;$("retry").onclick=()=>{readSettings();begin(shuffle(missed),{reg:rm})}}
  $("opts").onclick=()=>{$("over").classList.add("hide");$("start").classList.remove("hide");renderMist();renderDaily()};
  if($("copy"))$("copy").onclick=()=>shareText&&shareResult(shareText,$("copy"),$("sharetxt"));
+ if(chal){$("again").textContent="New free-play round"}
 }
 
 // Share sheet on phones (LINE, WhatsApp…), copy on computers, and a text box to copy by hand if both fail.
@@ -1110,6 +1294,10 @@ const fromHash=()=>Object.keys(COUNTRIES).find(k=>COUNTRIES[k].hash===location.h
 window.addEventListener("hashchange",()=>{const k=fromHash();if(k!==country&&!$("start").classList.contains("hide"))pick(k)});
 $("go").onclick=start;
 $("goreg").onclick=startReg;
+$("gochal").onclick=newChal;
+$("offgo").onclick=saveOffline;
+$("statsblock").addEventListener("toggle",()=>{if($("statsblock").open)renderStats()});
+if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("controllerchange",()=>{if(pool.length)renderOffline()});
 $("gcheck").onclick=checkRegion;
 $("gshow").onclick=()=>{if(!locked&&phase===1)regionDone(true)};
 $("gin").onclick=()=>G&&G.zoomBy(1.5);$("gout").onclick=()=>G&&G.zoomBy(1/1.5);
