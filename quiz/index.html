@@ -57,7 +57,7 @@ h1 small{display:block;font-size:16px;font-weight:400;color:var(--mute);margin-t
 .btn:disabled{opacity:.5;cursor:default}
 .btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
 select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
-.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:14px}
 .opts label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}
 .end{text-align:center;padding:24px 0}
 .end .big{font-size:clamp(56px,14vw,96px);font-weight:700;color:var(--leaf);line-height:1}
@@ -70,6 +70,19 @@ select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radiu
 .why ul{margin:4px 0 0;padding-left:20px}
 .why li{margin:4px 0}
 .warn{color:var(--bad);font-weight:600}
+.tbar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}
+.tbar i{display:block;height:100%;width:100%;background:var(--tan)}
+.plate img.zoom{transform:scale(2.6)}
+.plate img.zoom.go{transform:scale(1);transition:transform 10s linear}
+.plate img.zoom.done{transform:scale(1);transition:transform .4s ease-out}
+.life .btn{min-height:44px;padding:8px 14px;font-size:15px}
+.choices button.gone{opacity:.25}
+#sharetxt{width:100%;font:inherit;font-size:16px;margin-top:10px;padding:8px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.toast{position:fixed;top:18%;left:50%;transform:translateX(-50%);background:var(--leaf);color:#fff;font-weight:700;font-size:22px;padding:12px 22px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.3);z-index:20;animation:pop 1.8s ease-out forwards;pointer-events:none}
+.cf{position:fixed;top:-16px;width:8px;height:14px;border-radius:2px;z-index:19;pointer-events:none;animation:fall 1.6s linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(600deg)}}
+@keyframes pop{0%{transform:translateX(-50%) scale(.6);opacity:0}15%{transform:translateX(-50%) scale(1.05);opacity:1}80%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.cf{display:none}.plate img.zoom.go{transition:none}}
 .hide{display:none!important}
 .note{font-size:13px;color:var(--mute);margin-top:28px}
 @media(max-width:560px){.choices,.opts{grid-template-columns:minmax(0,1fr)}}
@@ -80,7 +93,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radiu
 <div class="wrap">
  <header>
   <h1 id="title">Snakes of Costa Rica<small id="sub">Serpientes de Costa Rica: name the snake in the photo</small></h1>
-  <div class="stats"><span>Score <b id="score">0</b></span><span>Streak <b id="streak">0</b></span></div>
+  <div class="stats"><span>Score <b id="score">0</b></span><span>Streak <b id="streak">0</b></span><span>Points <b id="points">0</b></span></div>
  </header>
 
  <section id="start">
@@ -94,16 +107,21 @@ select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radiu
    <label>Questions<select id="len"><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="all" selected>All species</option></select></label>
    <label>Answers as<select id="mode"><option value="common">Common names</option><option value="sci">Scientific names</option></select></label>
    <label>Difficulty<select id="diff"><option value="normal">Normal: same group (vipers, boas…)</option><option value="hard">Hard: same genus first</option></select></label>
+   <label>Timer<select id="timer"><option value="0">Off</option><option value="15">15 s per question</option><option value="8">8 s per question</option></select></label>
+   <label>Zoom reveal<select id="zoom"><option value="off">Off</option><option value="on">On: photo starts close up</option></select></label>
   </div>
-  <div class="row"><button class="btn" id="go" disabled>Start</button></div>
+  <div class="row"><button class="btn" id="go" disabled>Start</button><button class="btn alt" id="daily" disabled>Daily 10</button></div>
   <div class="row mist hide" id="mistrow"></div>
  </section>
 
  <section id="game" class="hide">
   <div class="bar"><i id="prog"></i></div>
   <div class="plate" id="plate"></div>
+  <div class="tbar hide"><i id="tbar"></i></div>
   <p class="qn" id="qn"></p>
   <div class="choices" id="choices"></div>
+  <div class="row life" id="life"></div>
+  <div class="why hide" id="hint"></div>
   <div id="result"></div>
  </section>
 
@@ -112,12 +130,14 @@ select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radiu
  <p class="note"><span id="srcnote"></span> Photo credits are on each photo; tap one to open the species page. Needs an internet connection. Keys 1–4 answer, Enter goes to the next question.</p>
 </div>
 
+<div id="fx" aria-live="polite"></div>
 <script src="ids.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let rnd=Math.random; // swapped for a seeded generator during the Daily 10
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
 
 // Katakana to Hepburn romaji (long vowels shown with macrons).
@@ -342,7 +362,7 @@ const GROUP_LABEL={viper:"a viper",elapid:"an elapid (cobra, mamba, krait or cor
 const idOf=s=>(window.SNAKE_ID||{})[s.sci]||"";
 // Why the answer is right, and how it differs from the one picked.
 function explain(right,pickd){
- if(right)return idOf(cur)?`<div class="why"><b>Look for:</b> ${esc(idOf(cur))}</div>`:"";
+ if(right||!pickd)return idOf(cur)?`<div class="why"><b>Look for:</b> ${esc(idOf(cur))}</div>`:"";
  const a=main(cur),b=main(pickd);
  let notes="";
  if(GROUP_LABEL[cur.grp]!==GROUP_LABEL[pickd.grp])notes+=`<div>${esc(a)} is ${GROUP_LABEL[cur.grp]}; ${esc(b)} is ${GROUP_LABEL[pickd.grp]}.</div>`;
@@ -375,7 +395,8 @@ async function fetchPool(key){
    extraPhotos(t,s);
    return s;
   });
-  return {list,total:c.list.length,extras:true};
+  list.sort((x,y)=>x.sci<y.sci?-1:1);
+  return {list,total:c.list.length,extras:true,extrasP:Promise.resolve()};
  }
  const api=`https://api.inaturalist.org/v1/observations/species_counts?place_id=${c.place}&taxon_id=85553&per_page=500&verifiable=true&locale=`;
  const [loc,en]=await Promise.all([c.locale,"en"].map(l=>fetch(api+l).then(r=>{if(!r.ok)throw 0;return r.json()})));
@@ -392,11 +413,13 @@ async function fetchPool(key){
    url:"https://www.inaturalist.org/taxa/"+t.id,obs:x.count,
    v:c.venom.includes(gen)?"v":c.mild.includes(sci)?"m":"h",f:c.facts[sci]||"",grp:groupOf(t)};
  });
+ list.sort((x,y)=>x.sci<y.sci?-1:1);
  return {list,total:loc.total_results};
 }
 
 async function loadExtras(key){
- const e=cache[key];if(!e||e.extras)return;e.extras=true;
+ const e=cache[key];if(!e||e.extras)return e&&e.extrasP;e.extras=true;
+ let done;e.extrasP=new Promise(r=>done=r);
  const need=e.list.filter(s=>!s.fixed),byId={};need.forEach(s=>byId[s.tid]=s);
  for(let k=0;k<need.length;k+=30){
   try{
@@ -404,6 +427,7 @@ async function loadExtras(key){
    r.results.forEach(t=>{if(byId[t.id])extraPhotos(t,byId[t.id])});
   }catch(err){}
  }
+ done();
 }
 
 function renderMist(){
@@ -421,7 +445,7 @@ async function pick(key){
  $("title").firstChild.textContent=C.title;$("sub").textContent=C.sub;
  document.title=C.title+" Quiz";$("srcnote").textContent=C.note;
  if(location.hash.slice(1)!==C.hash)history.replaceState(null,"","#"+C.hash);
- $("go").disabled=true;pool=[];$("mistrow").classList.add("hide");
+ $("go").disabled=true;$("daily").disabled=true;pool=[];$("mistrow").classList.add("hide");
  $("loadmsg").textContent="Loading the species list from iNaturalist…";
  try{
   cache[key]=cache[key]||await fetchPool(key);
@@ -432,6 +456,7 @@ async function pick(key){
   $("go").disabled=false;
   renderMist();
   loadExtras(key);
+  renderDaily();
  }catch(e){delete cache[key];if(country===key)$("loadmsg").textContent="Could not load the species list. Check your internet connection and reload the page."}
 }
 
@@ -453,54 +478,132 @@ function distractors(s){
  return picks;
 }
 
-function begin(list){
- deck=list;i=0;score=0;streak=0;best=0;missed=[];
- $("score").textContent=0;$("streak").textContent=0;
+// Game settings for the round in progress.
+let timerSec=0,zoomOn=false,daily=false,points=0,lifeFifty=0,lifeHint=0,usedLife=false,qStart=0,tick=null;
+const ZOOM_SEC=10;
+const todayKey=()=>new Date().toISOString().slice(0,10); // UTC date, so the Daily 10 is the same everywhere at the same moment
+const dkey=()=>`snakequiz-daily-${country}-${todayKey()}`;
+function loadDaily(){try{return JSON.parse(localStorage.getItem(dkey())||"null")}catch(e){return null}}
+// Seeded random numbers (mulberry32) for the Daily 10.
+function seeded(str){let h=1779033703;for(const ch of str)h=Math.imul(h^ch.charCodeAt(0),3432918353),h=h<<13|h>>>19;let a=h>>>0;
+ return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+function setHud(){$("score").textContent=score;$("streak").textContent=streak;$("points").textContent=points.toLocaleString()}
+
+function begin(list,opts={}){
+ daily=!!opts.daily;
+ if(!daily)rnd=Math.random;
+ deck=list;i=0;score=0;streak=0;best=0;missed=[];points=0;
+ lifeFifty=lifeHint=Math.max(1,Math.floor(deck.length/10));
+ setHud();
  $("start").classList.add("hide");$("over").classList.add("hide");$("game").classList.remove("hide");
  ask();
 }
+function readSettings(){mode=$("mode").value;diff=$("diff").value;timerSec=+$("timer").value;zoomOn=$("zoom").value==="on"}
 function start(){
- mode=$("mode").value;diff=$("diff").value;
+ readSettings();
  const n=$("len").value==="all"?pool.length:Math.min(+$("len").value,pool.length);
  begin(weighted(pool,loadMist(country)).slice(0,n));
 }
+async function startDaily(){
+ $("daily").disabled=true;
+ try{await cache[country].extrasP}catch(e){}
+ $("daily").disabled=false;
+ mode=$("mode").value;diff="normal";timerSec=15;zoomOn=false;
+ rnd=seeded(todayKey()+"|"+country);
+ begin(shuffle(pool).slice(0,Math.min(10,pool.length)),{daily:true});
+}
 
-// A different photo from last time when the species has more than one.
+// A different photo from last time when the species has more than one (the Daily 10 uses its seeded pick).
 function choosePhoto(s){
  const n=s.photos.length;if(n===1)return s.photos[0];
+ if(daily)return s.photos[rnd()*n|0];
  let k;do{k=Math.random()*n|0}while(k===s.lastPhoto);
  s.lastPhoto=k;return s.photos[k];
 }
 function photoFor(s){const q=s.queued;s.queued=null;return q||choosePhoto(s)}
 
+function startClock(){
+ if(qStart||locked)return;qStart=performance.now();
+ const im=$("plate").querySelector("img");if(zoomOn&&im)im.classList.add("go");
+ if(!timerSec){$("tbar").parentNode.classList.add("hide");return}
+ $("tbar").parentNode.classList.remove("hide");
+ tick=setInterval(()=>{
+  const left=Math.max(0,1-(performance.now()-qStart)/1000/timerSec);
+  $("tbar").style.width=(left*100)+"%";
+  if(left<=0)answer(null,null,null);
+ },100);
+}
+function stopClock(){clearInterval(tick);tick=null}
+
 function ask(){
- locked=false;cur=deck[i];
+ locked=false;cur=deck[i];usedLife=false;qStart=0;stopClock();
  const opts=shuffle([cur,...distractors(cur)]);
  $("prog").style.width=(i/deck.length*100)+"%";
- $("qn").textContent=`Question ${i+1} of ${deck.length}: which snake is this?`;
+ $("qn").textContent=`${daily?"Daily 10 · ":""}Question ${i+1} of ${deck.length}: which snake is this?`;
  const ph=photoFor(cur);
- $("plate").innerHTML=`<div class="msg">Loading photo…</div><img alt="Photo of a snake" src="${esc(ph.big)}"><a class="credit" href="${esc(cur.url)}" target="_blank" rel="noopener">${esc(ph.credit)}</a>`;
+ $("plate").innerHTML=`<div class="msg">Loading photo…</div><img alt="Photo of a snake" class="${zoomOn?"zoom":""}" src="${esc(ph.big)}"><a class="credit" href="${esc(cur.url)}" target="_blank" rel="noopener">${esc(ph.credit)}</a>`;
  const im=$("plate").querySelector("img");
- im.onerror=()=>{if(im.src!==ph.img)im.src=ph.img};
+ im.onerror=()=>{if(im.src!==ph.img)im.src=ph.img;else startClock()};
+ im.onload=()=>startClock();
+ const qi=i;setTimeout(()=>{if(i===qi)startClock()},4000); // start anyway if the photo is slow
+ $("tbar").style.width="100%";$("tbar").parentNode.classList.toggle("hide",!timerSec);
  const nx=deck[i+1];if(nx&&nx!==cur){nx.queued=choosePhoto(nx);const p=new Image();p.src=nx.queued.big}
  $("choices").innerHTML=opts.map(s=>`<button>${label(s)}</button>`).join("");
  [...$("choices").children].forEach((b,k)=>b.onclick=()=>answer(opts[k],b,opts));
+ cur.opts=opts;
+ $("hint").textContent="";$("hint").classList.add("hide");
+ renderLife();
  $("result").innerHTML="";
+}
+
+// Lifelines: 50/50 removes two wrong answers; Hint shows the range (World) or the genus. Using one halves that question's points.
+function renderLife(){
+ $("life").innerHTML=`<button class="btn alt" id="l50" ${lifeFifty&&!locked?"":"disabled"}>50/50 (${lifeFifty})</button><button class="btn alt" id="lhint" ${lifeHint&&!locked?"":"disabled"}>Hint (${lifeHint})</button>`;
+ $("l50").onclick=()=>{
+  if(!lifeFifty||locked)return;lifeFifty--;usedLife=true;
+  const wrong=[...$("choices").children].filter((b,k)=>cur.opts[k]!==cur&&!b.disabled);
+  wrong.sort(()=>Math.random()-.5).slice(0,2).forEach(b=>{b.disabled=true;b.classList.add("gone")});
+  renderLife();
+ };
+ $("lhint").onclick=()=>{
+  if(!lifeHint||locked)return;lifeHint--;usedLife=true;
+  $("hint").innerHTML=C.list?`<b>Hint:</b> found in ${esc(cur.loc)}.`:`<b>Hint:</b> genus <em>${esc(cur.gen)}</em>.`;
+  $("hint").classList.remove("hide");
+  renderLife();
+ };
 }
 
 function answer(pickd,btn,opts){
  if(locked)return;locked=true;
+ const elapsed=qStart?(performance.now()-qStart)/1000:0;
+ stopClock();
+ const im=$("plate").querySelector("img");if(im&&zoomOn){im.classList.add("done")}
+ opts=cur.opts;
  const right=pickd===cur;
  [...$("choices").children].forEach((b,k)=>{b.disabled=true;if(opts[k]===cur)b.classList.add("ok")});
- if(right){score++;streak++;best=Math.max(best,streak)}else{btn.classList.add("no");streak=0;missed.push(cur)}
+ let gained=0;
+ if(right){
+  score++;streak++;best=Math.max(best,streak);
+  // Points: 100 for a right answer, up to 100 more for speed (with timer or zoom), times a streak bonus; halved if a lifeline was used.
+  const T=timerSec||(zoomOn?ZOOM_SEC:0);
+  const speed=T?Math.round(100*Math.max(0,1-elapsed/T)):0;
+  const mult=streak>=10?2:streak>=5?1.5:streak>=3?1.2:1;
+  gained=Math.round((100+speed)*mult*(usedLife?.5:1));
+  points+=gained;
+  if(streak>=5&&streak%5===0)celebrate(`${streak} in a row!`);
+ }else{
+  if(btn)btn.classList.add("no");streak=0;missed.push(cur);
+ }
  const m=loadMist(country),was=m[cur.sci]||0;
  if(right){if(was>1)m[cur.sci]=was-1;else delete m[cur.sci]}else m[cur.sci]=Math.min(was+2,6);
  saveMist(country,m);
- $("score").textContent=score;$("streak").textContent=streak;
+ setHud();renderLife();
  const t=TAG[cur.v];
  const names=[cur.en,locAllLine(cur)].filter(Boolean).join(" · ")||cur.sci;
+ const head=right?`Correct! +${gained.toLocaleString()} points.`:pickd?"Not quite. It's":"Time's up. It's";
  $("result").innerHTML=`<div class="card ${right?"":"wrong"}">
-  <h2>${right?"Correct!":"Not quite. It's"} ${esc(names)}</h2>
+  <h2>${esc(head)} ${esc(names)}</h2>
   <div class="sci">${esc(cur.sci)}</div>
   <span class="tag ${t[1]}">${t[0]}</span>
   ${explain(right,pickd)}
@@ -513,23 +616,63 @@ function answer(pickd,btn,opts){
 function next(){i++;if(i<deck.length)ask();else finish()}
 
 function finish(){
+ stopClock();
  $("prog").style.width="100%";
  $("game").classList.add("hide");
  const pct=Math.round(score/deck.length*100);
  const msg=pct===100?"Perfect. Field-guide level.":pct>=70?"Strong herper eyes.":pct>=40?"Getting there.":"Time for another round.";
- $("over").innerHTML=`<div class="end"><div class="big">${score}/${deck.length}</div><p><b>${msg}</b> Best streak: ${best}.</p>
+ let dailyNote="",shareText="";
+ if(daily){
+  const prev=loadDaily(),first=!prev;
+  if(first){try{localStorage.setItem(dkey(),JSON.stringify({s:score,n:deck.length,p:points}))}catch(e){}}
+  const where=C.list?"World":C.name;
+  shareText=`Snake quiz Daily 10 · ${where} · ${todayKey()}: ${score}/${deck.length}, ${points.toLocaleString()} points\n${location.href.split("#")[0]}#${C.hash}`;
+  dailyNote=`<p>${first?"Today's Daily 10 is saved.":`Practice replay. Your first try today: ${prev.s}/${prev.n}, ${prev.p.toLocaleString()} points.`} Everyone gets the same 10 snakes today, so send your result to compare.</p>
+   <div class="row" style="justify-content:center"><button class="btn" id="copy">Copy my result</button></div><textarea id="sharetxt" class="hide" readonly rows="3"></textarea>`;
+ }
+ $("over").innerHTML=`<div class="end"><div class="big">${score}/${deck.length}</div><p><b>${msg}</b> ${points.toLocaleString()} points. Best streak: ${best}.</p>
+  ${dailyNote}
   ${missed.length?`<div class="missed"><b>Review these (${missed.length}):</b><ul>${missed.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(main(s))}</a>, <em>${esc(s.sci)}</em></li>`).join("")}</ul></div>`:""}
-  <div class="row" style="justify-content:center">${missed.length?`<button class="btn" id="retry">Retry missed</button>`:""}<button class="btn" id="again">Play again</button><button class="btn alt" id="opts">Change options or country</button></div></div>`;
+  <div class="row" style="justify-content:center">${missed.length?`<button class="btn" id="retry">Retry missed</button>`:""}<button class="btn" id="again">${daily?"Normal round":"Play again"}</button><button class="btn alt" id="opts">Change options or country</button></div></div>`;
  $("over").classList.remove("hide");
+ if(pct===100&&deck.length>=5)celebrate("Perfect round!");
  $("again").onclick=start;
- if(missed.length)$("retry").onclick=()=>begin(shuffle(missed));
- $("opts").onclick=()=>{$("over").classList.add("hide");$("start").classList.remove("hide");renderMist()};
+ if(missed.length)$("retry").onclick=()=>{readSettings();begin(shuffle(missed))};
+ $("opts").onclick=()=>{$("over").classList.add("hide");$("start").classList.remove("hide");renderMist();renderDaily()};
+ if(daily){
+  $("copy").onclick=async()=>{
+   try{await navigator.clipboard.writeText(shareText);$("copy").textContent="Copied"}
+   catch(e){const t=$("sharetxt");t.value=shareText;t.classList.remove("hide");t.select();$("copy").textContent="Copy the text below"}
+  };
+ }
+}
+
+// Short celebration: a banner, plus confetti unless reduced motion is on.
+function celebrate(text){
+ const fx=$("fx");
+ const t=document.createElement("div");t.className="toast";t.textContent=text;fx.appendChild(t);
+ setTimeout(()=>t.remove(),1800);
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ const cols=["#4fbf74","#e09a52","#f2d23c","#ff7a70","#7ab8ff"];
+ for(let k=0;k<36;k++){
+  const c=document.createElement("i");c.className="cf";
+  c.style.left=(Math.random()*100)+"vw";c.style.background=cols[k%cols.length];
+  c.style.animationDelay=(Math.random()*.4)+"s";c.style.animationDuration=(1.2+Math.random()*.8)+"s";
+  fx.appendChild(c);setTimeout(()=>c.remove(),2600);
+ }
+}
+
+function renderDaily(){
+ const d=loadDaily(),b=$("daily");
+ b.disabled=!pool.length;
+ b.textContent=d?`Daily 10 · done today: ${d.s}/${d.n}, ${d.p.toLocaleString()} pts`:"Daily 10";
 }
 
 const fromHash=()=>Object.keys(COUNTRIES).find(k=>COUNTRIES[k].hash===location.hash.slice(1))||"cr";
 [...$("countries").children].forEach(b=>b.onclick=()=>{if(b.dataset.c!==country)pick(b.dataset.c)});
 window.addEventListener("hashchange",()=>{const k=fromHash();if(k!==country&&!$("start").classList.contains("hide"))pick(k)});
 $("go").onclick=start;
+$("daily").onclick=startDaily;
 document.addEventListener("keydown",e=>{
  if($("game").classList.contains("hide"))return;
  if(!locked&&/^[1-4]$/.test(e.key)){const b=$("choices").children[+e.key-1];if(b)b.click()}
