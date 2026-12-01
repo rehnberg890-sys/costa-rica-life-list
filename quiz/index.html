@@ -900,7 +900,7 @@ function renderCollection(){
  [...$("colgrid").children].forEach(b=>{if(b.dataset.sci)b.onclick=()=>openSpecies(by.get(b.dataset.sci))});
 }
 function openSpecies(s){
- const named=loadNamed(country)[s.sci],t=TAG[s.v],alt=locAllLine(s);
+ const named=loadNamed(country)[s.sci],t=TAG[s.v],alt=C.list?"":locAllLine(s);
  $("spbody").innerHTML=`<div class="ph">${s.photos.slice(0,6).map(p=>`<img loading="lazy" src="${esc(p.img)}" alt="Photo of ${esc(main(s))}" title="${esc(p.credit)}">`).join("")}</div>
   ${s.photos.length>1?`<p class="small" style="margin:4px 0 0">Swipe for more photos.</p>`:""}
   <h2 id="sptitle" translate="no">${esc(s.en||alt||s.sci)}</h2>
@@ -968,7 +968,7 @@ function begin(list,opts={}){
  if(!daily&&!chal)rnd=Math.random;
  pool.forEach(s=>s.queued=null);
  deck=list;i=0;score=0;streak=0;best=0;missed=[];points=0;
- lifeFifty=lifeHint=Math.max(1,Math.floor(deck.length/10));
+ lifeFifty=lifeHint=(opts.gm||"classic")!=="classic"?2:Math.max(1,Math.floor(deck.length/10));
  if(daily){
   dailyFirst=!loadDaily(dailyDate);
   // The first try counts from the first question: leaving or reloading keeps what was answered so far.
@@ -1273,7 +1273,7 @@ function ask(){
  else if(chal)rnd=seeded(chal.seed+"|"+country+"|q"+i);
  const opts=shuffle([cur,...distractors(cur)]);
  $("prog").style.width=(i/deck.length*100)+"%";
- $("qn").textContent=`${daily?`Daily #${dayNo(dailyDate)}: `:chal?"Challenge: ":mixMode?"Mix-ups: ":regMode?"Where in the world? ":""}${i+1} of ${deck.length}`;
+ $("qn").textContent=(gmMode==="time"?`Time attack: snake ${i+1}`:gmMode==="surv"?`Survival: snake ${i+1}`:`${daily?`Daily #${dayNo(dailyDate)}: `:chal?"Challenge: ":mixMode?"Mix-ups: ":lookMode?"Look-alikes: ":regMode?"Where in the world? ":""}${i+1} of ${deck.length}`);
  const ph=photoFor(cur);cur.shown=ph;
  $("plate").innerHTML=`<div class="msg">Loading photo…</div><img alt="Photo of the snake to identify" src="${esc(ph.big)}"><span class="credit">${esc(shortCredit(ph.credit))}</span>`;
  closeStep=0;closeAt=[30+Math.random()*40,30+Math.random()*40];
