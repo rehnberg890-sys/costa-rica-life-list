@@ -839,7 +839,23 @@ function regionDone(gaveUp){
 const fold=s=>String(s||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"")
  .replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60)) // hiragana typed: compare as katakana
  .toLowerCase().replace(/[‐-―\-'’.,()\/]/g," ").replace(/\s+/g," ").trim();
-const namesOf=s=>{const a=[s.en,s.sci,s.ro,...String(s.locAll||"").split(/[,、;]/)];if(!C.list)a.push(s.loc);return [...new Set(a.map(fold).filter(Boolean))]};
+const squash=s=>s.replace(/ /g,"");
+// Every name a species answers to. Shorter forms ("Mamushi" for "Japanese Mamushi", "Four-lined Rat Snake") count
+// only when no other species in the section shares them.
+function namesOf(s){const a=[s.en,s.sci,s.ro,...String(s.locAll||"").split(/[,、;]/)];if(!C.list)a.push(s.loc);return [...new Set(a.map(fold).filter(Boolean))]}
+let nameIdx=null,nameIdxPool=null;
+function nameIndex(){
+ if(nameIdxPool===pool)return nameIdx;
+ const full=[],short=new Map();
+ for(const s of pool)for(const n of namesOf(s)){
+  full.push([s,squash(n)]);
+  const w=n.split(" ");
+  if(n!==fold(s.sci))for(let k=1;k<w.length;k++){const v=w.slice(k).join(" ");if(v.length<5)continue;const q=squash(v);if(!short.has(q))short.set(q,new Set());short.get(q).add(s)}
+ }
+ const fullSet=new Set(full.map(x=>x[1]));
+ for(const [q,set] of short)if(set.size===1&&!fullSet.has(q))full.push([[...set][0],q]);
+ nameIdx=full;nameIdxPool=pool;return full;
+}
 // Optimal string alignment distance (typos, missing or extra letters, swapped neighbours).
 function dist(a,b){
  if(Math.abs(a.length-b.length)>6)return 99;
@@ -851,11 +867,11 @@ function dist(a,b){
  }
  return d[a.length][b.length];
 }
-const allowed=n=>n<=4?0:n<=7?1:Math.max(2,Math.round(n*.2));
+const allowed=n=>n<=3?0:n<=7?1:Math.max(2,Math.round(n*.2));
 // Best match in the section: [species, distance, allowed for that name].
 function bestMatch(t){
- let best=null;
- for(const s of pool)for(const n of namesOf(s)){
+ let best=null;t=squash(t);
+ for(const [s,n] of nameIndex()){
   const d=dist(t,n),ok=allowed(n.length),score=d/Math.max(1,n.length);
   if(!best||score<best[3]||(score===best[3]&&s===cur))best=[s,d,ok,score];
  }
@@ -878,7 +894,7 @@ function checkTyped(){
  const b=bestMatch(t);
  if(b&&b[0]===cur&&b[1]<=b[2])return answer(cur,null,raw);
  if(b&&b[0]!==cur&&b[1]<=b[2])return answer(b[0],null,raw);
- const mine=Math.min(...namesOf(cur).map(n=>dist(t,n)/Math.max(1,n.length)));
+ const mine=Math.min(...namesOf(cur).map(n=>{n=squash(n);return dist(squash(t),n)/Math.max(1,n.length)}));
  if(!closeUsed&&mine<=.4){closeUsed=true;$("typenote").innerHTML=`<b>Close!</b> Check the spelling and try once more.`;$("typed").select();return}
  answer(null,null,raw);
 }
