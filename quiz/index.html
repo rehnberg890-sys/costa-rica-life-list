@@ -158,7 +158,9 @@ body.playing .note{display:none}
 .badge{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:64px;padding:10px 12px 14px;border-radius:12px;background:var(--leaf);border:2px solid transparent;text-align:left;cursor:pointer;overflow:hidden;opacity:.85}
 .badge b{font:600 19px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}
 .badge span{font-size:13px;color:var(--mist)}
-.badge i{position:absolute;left:0;bottom:0;height:5px;width:var(--p);background:var(--mist)}
+.badge{padding-bottom:16px}
+.badge::after{content:"";position:absolute;left:12px;right:12px;bottom:8px;height:4px;border-radius:2px;background:var(--line)}
+.badge i{position:absolute;z-index:1;left:12px;bottom:8px;height:4px;border-radius:2px;width:calc((100% - 24px)*var(--p));background:var(--mist)}
 .badge.won{border-color:var(--lamp);background:#2b2a1a;opacity:1}
 .badge.won b{color:var(--lamp)}
 .badge.won i{background:var(--lamp)}
@@ -447,7 +449,7 @@ function renderBadges(){
  const bs=badgeState(),won=bs.filter(b=>b.done).length;
  const tile=b=>{const pct=b.total?Math.round(b.have/b.total*100):0;
   const what=b.kind==="section"?(b.id===country?"":"Go to this section"):(country==="world"&&pool.length?(b.done?"Play these snakes":"Play the ones left"):"Open World to play");
-  return `<button class="badge ${b.done?"won":""}" data-k="${b.kind}" data-id="${b.id}" style="--p:${pct}%" aria-label="${esc(b.name)}: ${b.done?"badge unlocked":`${b.have} of ${b.total||"?"} named`}. ${what}"><b translate="no">${b.done?"★ ":""}${esc(b.name)}</b><span>${b.done?"Unlocked":`${b.have} / ${b.total||"?"} named`}</span><i></i></button>`};
+  return `<button class="badge ${b.done?"won":""}" data-k="${b.kind}" data-id="${b.id}" style="--p:${pct/100}" aria-label="${esc(b.name)}: ${b.done?"badge unlocked":`${b.have} of ${b.total||"?"} named`}. ${what}"><b translate="no">${b.done?"★ ":""}${esc(b.name)}</b><span>${b.done?"Unlocked":b.total?`${b.have} / ${b.total} named`:"Open this section to start"}</span><i></i></button>`};
  $("badgegrid").innerHTML=`<h3>Sections</h3>${bs.filter(b=>b.kind==="section").map(tile).join("")}<h3>World regions</h3>${bs.filter(b=>b.kind==="region").map(tile).join("")}`;
  $("badgesum").textContent=`${won} of ${bs.length} badges unlocked. Name every snake in a section or world region at least once to unlock its badge.`;
  [...$("badgegrid").querySelectorAll(".badge")].forEach(el=>el.onclick=()=>{
