@@ -708,7 +708,7 @@ function seeded(str){let h=1779033703;for(const ch of str)h=Math.imul(h^ch.charC
 const SKEY="snakequiz-stats";
 function loadStats(){try{return JSON.parse(localStorage.getItem(SKEY)||"null")||{d:{},sec:{},grp:{},reg:{},best:0}}catch(e){return {d:{},sec:{},grp:{},reg:{},best:0}}}
 const localDay=(t=new Date())=>`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`;
-const GROUP_NAME={viper:"Vipers",elapid:"Elapids (cobras, mambas, kraits, coral snakes)",sea:"Sea snakes",boa:"Boas and pythons",blind:"Blind snakes",colubrid:"Colubrids and other typical snakes",stiletto:"Stiletto snakes"};
+const GROUP_NAME={viper:"Vipers",elapid:"Elapids (cobras, mambas, kraits, coral snakes, Australian elapids)",sea:"Sea snakes",boa:"Boas and pythons",blind:"Blind snakes",colubrid:"Colubrids and other typical snakes",stiletto:"Stiletto snakes"};
 function recordStat(right,s,kind){
  const st=loadStats(),bump=(o,k)=>{o[k]=o[k]||[0,0];o[k][0]++;if(right)o[k][1]++};
  const day=localDay();st.d[day]=(st.d[day]||0)+1;
