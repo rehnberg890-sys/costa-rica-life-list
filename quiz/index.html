@@ -228,7 +228,7 @@ body.playing .note{display:none}
    <div class="chips" role="radiogroup" aria-label="Difficulty" style="margin-bottom:10px">
     <label><input type="radio" name="lvl" value="easy"><span>Easy</span></label>
     <label><input type="radio" name="lvl" value="normal" checked><span>Medium</span></label>
-    <label><input type="radio" name="lvl" value="hard"><span>Hard</span></label>
+    <label><input type="radio" name="lvl" value="hard"><span>Hard: 6 choices</span></label>
    </div>
    <div class="row" style="justify-content:space-between">
     <div class="chips" role="radiogroup" aria-label="Number of questions">
@@ -288,7 +288,7 @@ body.playing .note{display:none}
 
  <section id="over" class="hide"></section>
 
- <p class="note"><span id="srcnote"></span> Photo credits show on each photo; after you answer, tap the credit to open the species page. Needs an internet connection; snakes you have already seen also work offline. Badges and progress are saved on this device only. On a keyboard, keys 1 to 4 answer and Enter goes on.</p>
+ <p class="note"><span id="srcnote"></span> Photo credits show on each photo; after you answer, tap the credit to open the species page. Needs an internet connection; snakes you have already seen also work offline. Badges and progress are saved on this device only. On a keyboard, keys 1 to 4 (or 6) answer and Enter goes on.</p>
  <p id="sr" class="sr" aria-live="assertive"></p>
 </div>
 
@@ -585,10 +585,13 @@ function label(s){
 
 function distractors(s){
  const others=shuffle(pool.filter(o=>o!==s));
- // Easy mixes any snakes. Medium: same group first (vipers with vipers, boas with boas), then the wider group, then same danger class. Hard tries the same genus first.
- const tiers=diff==="easy"?[()=>true]:[...(diff==="hard"?[o=>o.gen===s.gen]:[]),o=>o.grp===s.grp,o=>SUP[o.grp]===SUP[s.grp],o=>o.v===s.v,()=>true];
+ // Easy mixes any snakes. Medium: same group (vipers with vipers, boas with boas), preferring snakes from the same part of the world,
+ // so geography can't rule answers out. Hard: same genus first, then the same, and gives 6 choices.
+ const near=o=>!s.reg||!o.reg||o.reg.some(r=>s.reg.includes(r));
+ const tiers=diff==="easy"?[()=>true]:[...(diff==="hard"?[o=>o.gen===s.gen]:[]),o=>o.grp===s.grp&&near(o),o=>o.grp===s.grp,o=>SUP[o.grp]===SUP[s.grp]&&near(o),o=>SUP[o.grp]===SUP[s.grp],o=>o.v===s.v,()=>true];
+ const want=diff==="hard"&&!daily?5:3;
  const picks=[];
- for(const t of tiers){for(const o of others){if(picks.length<3&&!picks.includes(o)&&t(o))picks.push(o)}}
+ for(const t of tiers){for(const o of others){if(picks.length<want&&!picks.includes(o)&&t(o))picks.push(o)}}
  return picks;
 }
 
@@ -865,7 +868,7 @@ function renderLife(){
  $("l50").onclick=()=>{
   if(!lifeFifty||locked)return;lifeFifty--;usedLife=true;
   const wrong=[...$("choices").children].filter((b,k)=>cur.opts[k]!==cur&&!b.disabled);
-  wrong.sort(()=>Math.random()-.5).slice(0,2).forEach(b=>{b.disabled=true;b.classList.add("gone")});
+  wrong.sort(()=>Math.random()-.5).slice(0,$("choices").children.length>>1).forEach(b=>{b.disabled=true;b.classList.add("gone")});
   renderLife();
   const first=[...$("choices").children].find(b=>!b.disabled);if(first)first.focus();
  };
@@ -1041,7 +1044,7 @@ $("quit").onclick=quit;
 document.addEventListener("keydown",e=>{
  if($("game").classList.contains("hide")||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
  if(e.target.closest&&e.target.closest("input,select,textarea"))return;
- if(!locked&&/^[1-4]$/.test(e.key)){const b=$("choices").children[+e.key-1];if(b&&!b.disabled)b.click()}
+ if(!locked&&/^[1-6]$/.test(e.key)){const b=$("choices").children[+e.key-1];if(b&&!b.disabled)b.click()}
  else if(locked&&e.key==="Enter"&&!(e.target.closest&&e.target.closest("a,button"))){const n=$("next");if(n)n.click()}
 });
 setInterval(()=>{if(!$("start").classList.contains("hide")&&!linkDay)$("dailywhen").textContent=untilReset()},60000);
