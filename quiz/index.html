@@ -187,6 +187,11 @@ body.playing .note{display:none}
   <div class="block">
    <h2>Free play</h2>
    <p>As many snakes as you like, with your own options.</p>
+   <div class="chips" role="radiogroup" aria-label="Difficulty" style="margin-bottom:10px">
+    <label><input type="radio" name="lvl" value="easy"><span>Easy</span></label>
+    <label><input type="radio" name="lvl" value="normal" checked><span>Medium</span></label>
+    <label><input type="radio" name="lvl" value="hard"><span>Hard</span></label>
+   </div>
    <div class="row" style="justify-content:space-between">
     <div class="chips" role="radiogroup" aria-label="Number of questions">
      <label><input type="radio" name="len" value="10" checked><span>10</span></label>
@@ -203,8 +208,7 @@ body.playing .note{display:none}
    <summary>Options for free play</summary>
    <div class="opts">
     <label>Answers as<select id="mode"><option value="common">Common names</option><option value="sci">Scientific names</option></select></label>
-    <label>Difficulty<select id="diff"><option value="easy">Easy: any snakes</option><option value="normal" selected>Medium: same group (vipers, boas…)</option><option value="hard">Hard: same genus first</option></select></label>
-    <label>Timer<select id="timer"><option value="0">Off</option><option value="15">15 seconds</option><option value="8">8 seconds</option></select></label>
+        <label>Timer<select id="timer"><option value="0">Off</option><option value="15">15 seconds</option><option value="8">8 seconds</option></select></label>
     <label>Photo reveal<select id="reveal"><option value="off">Off</option><option value="lamp">Headlamp: light widens</option><option value="zoom">Zoom: starts close up</option></select></label>
    </div>
   </details>
@@ -528,7 +532,7 @@ function begin(list,opts={}){
  ask();
 }
 function readSettings(){
- mode=$("mode").value;diff=$("diff").value;timerSec=+$("timer").value;reveal=$("reveal").value;
+ mode=$("mode").value;diff=document.querySelector('input[name="lvl"]:checked').value;timerSec=+$("timer").value;reveal=$("reveal").value;
  if(reveal==="zoom"&&reduceMotion())reveal="lamp";
 }
 function start(){
