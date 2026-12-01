@@ -7,6 +7,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Barlow+Condensed:wght@600&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#0e1b1d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Snake Quiz">
 <style>
 /* VOICE: a night-herping game: quiet, focused, a little thrilling
    IDEA: walking a forest trail at night; each snake appears in your headlamp beam
@@ -145,6 +152,21 @@ body.playing .note{display:none}
 .cf{position:fixed;top:-16px;width:8px;height:14px;border-radius:2px;z-index:19;pointer-events:none;animation:fall 1.6s linear forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(600deg)}}
 @keyframes pop{0%{transform:translateX(-50%) scale(.6);opacity:0}15%{transform:translateX(-50%) scale(1.05);opacity:1}80%{opacity:1}100%{opacity:0}}
+/* badges */
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.badges h3{grid-column:1/-1;margin:10px 0 0;font:600 20px/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--mist)}
+.badge{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:64px;padding:10px 12px 14px;border-radius:12px;background:var(--leaf);border:2px solid transparent;text-align:left;cursor:pointer;overflow:hidden;opacity:.85}
+.badge b{font:600 19px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}
+.badge span{font-size:13px;color:var(--mist)}
+.badge i{position:absolute;left:0;bottom:0;height:5px;width:var(--p);background:var(--mist)}
+.badge.won{border-color:var(--lamp);background:#2b2a1a;opacity:1}
+.badge.won b{color:var(--lamp)}
+.badge.won i{background:var(--lamp)}
+.badge:hover{border-color:var(--line)}
+#regline{margin-top:8px;padding:8px 12px;border-radius:12px;background:var(--leaf);font-weight:700}
+#regline.ok{color:var(--moss)}#regline.no{color:var(--coral)}
+.install{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;margin-bottom:14px;padding:12px 14px;border-radius:14px;background:#2b2a1a;border:1px solid #4a4020;font-size:15px}
+.install p{margin:0}
 .hide{display:none!important}
 @media(min-width:521px){#plate{aspect-ratio:auto;height:min(55vh,490px)}}
 @media(max-width:520px){
@@ -169,6 +191,7 @@ body.playing .note{display:none}
  </header>
 
  <section id="start">
+  <div class="install hide" id="install"><p><b>Get it as an app:</b> tap the Share button <span aria-hidden="true">(square with an arrow)</span>, then <b>Add to Home Screen</b>.</p><button class="linkbtn" id="installx" style="padding:0 4px;min-height:auto">Hide</button></div>
   <div class="countries" role="group" aria-label="Section" id="countries">
    <button data-c="cr" aria-pressed="true">Costa Rica</button>
    <button data-c="jp" aria-pressed="false">Japan</button>
@@ -204,6 +227,18 @@ body.playing .note{display:none}
    <div class="row hide" id="mistrow" style="margin-top:12px"></div>
   </div>
 
+  <div class="block hide" id="regblock">
+   <h2>Where in the world?</h2>
+   <p>First pick the region the snake comes from, then name the species. Uses the difficulty and number of snakes above.</p>
+   <button class="btn" id="goreg" disabled>Start region game</button>
+  </div>
+
+  <div class="block" id="badges">
+   <h2>Badges</h2>
+   <p id="badgesum">Name every snake in a section or a world region at least once to unlock its badge.</p>
+   <div class="badges" id="badgegrid"></div>
+  </div>
+
   <details class="block">
    <summary>Options for free play</summary>
    <div class="opts">
@@ -225,13 +260,14 @@ body.playing .note{display:none}
   <div class="trow hide" id="trow"><div class="tbar"><i id="tbar"></i></div><b id="tsec" aria-hidden="true"></b></div>
   <div class="row life" id="life"></div>
   <div class="hide" id="hint" aria-live="polite"></div>
+  <div class="hide" id="regline" aria-live="polite"></div>
   <div class="choices" id="choices"></div>
   <div id="result"></div>
  </section>
 
  <section id="over" class="hide"></section>
 
- <p class="note"><span id="srcnote"></span> Photo credits show on each photo; after you answer, tap the credit to open the species page. Needs an internet connection. On a keyboard, keys 1 to 4 answer and Enter goes on.</p>
+ <p class="note"><span id="srcnote"></span> Photo credits show on each photo; after you answer, tap the credit to open the species page. Needs an internet connection; snakes you have already seen also work offline. Badges and progress are saved on this device only. On a keyboard, keys 1 to 4 answer and Enter goes on.</p>
  <p id="sr" class="sr" aria-live="assertive"></p>
 </div>
 
@@ -380,6 +416,50 @@ function explain(right,pickd){
  return `<div class="why"><p><b>You picked</b> <span translate="no">${esc(b)}</span>. How to tell them apart:</p>
   <div class="compare">${box(cur,cur.shown||cur.photos[0],"This snake")}${box(pickd,pickd.photos[0],"Your answer")}</div>${notes}</div>`;
 }
+// World regions for the region game and the region badges. The first region listed for a species is its main one.
+const REGIONS={na:"North America",ca:"Central America & Caribbean",sa:"South America",eu:"Europe",me:"N. Africa, Middle East & Central Asia",af:"Sub-Saharan Africa & Madagascar",sas:"South Asia",eas:"East Asia",sea:"Southeast Asia",au:"Australia & New Guinea",oc:"Oceans & coasts"};
+// Neighbouring regions make harder wrong answers (Medium and Hard).
+const NEAR={na:["ca","eu","eas"],ca:["na","sa"],sa:["ca","af"],eu:["me","eas"],me:["eu","af","sas"],af:["me","sa"],sas:["sea","me"],eas:["sea","sas"],sea:["sas","eas","au"],au:["sea","oc"],oc:["sea","au"]};
+const regNames=s=>s.reg.map(r=>REGIONS[r]).join("; ");
+
+// Badges: species named right at least once, kept in this browser per section.
+const nkey=k=>"snakequiz-named-"+k,tkey=k=>"snakequiz-total-"+k;
+function loadNamed(k){try{return JSON.parse(localStorage.getItem(nkey(k))||"{}")||{}}catch(e){return {}}}
+function saveNamed(k,o){try{localStorage.setItem(nkey(k),JSON.stringify(o))}catch(e){}}
+const worldRows=()=>cache.world?cache.world.list.map(s=>[s.sci,s.reg]):(window.WORLD_LIST||[]).map(r=>[r[0],(r[6]||"").split(",")]);
+function badgeState(){
+ const out=[];
+ for(const k of Object.keys(COUNTRIES)){
+  const named=loadNamed(k),c=COUNTRIES[k];
+  let total=cache[k]?cache[k].list.length:k==="world"?worldRows().length:+(localStorage.getItem(tkey(k))||0);
+  const have=cache[k]?cache[k].list.filter(s=>named[s.sci]).length:Math.min(Object.keys(named).length,total||1e9);
+  out.push({id:k,kind:"section",name:c.list?"World":c.name,have,total});
+ }
+ const wn=loadNamed("world"),rows=worldRows();
+ for(const r of Object.keys(REGIONS)){
+  const sp=rows.filter(x=>x[1].includes(r));
+  out.push({id:r,kind:"region",name:REGIONS[r],have:sp.filter(x=>wn[x[0]]).length,total:sp.length});
+ }
+ out.forEach(b=>b.done=b.total>0&&b.have>=b.total);
+ return out;
+}
+function renderBadges(){
+ const bs=badgeState(),won=bs.filter(b=>b.done).length;
+ const tile=b=>{const pct=b.total?Math.round(b.have/b.total*100):0;
+  const what=b.kind==="section"?(b.id===country?"":"Go to this section"):(country==="world"&&pool.length?(b.done?"Play these snakes":"Play the ones left"):"Open World to play");
+  return `<button class="badge ${b.done?"won":""}" data-k="${b.kind}" data-id="${b.id}" style="--p:${pct}%" aria-label="${esc(b.name)}: ${b.done?"badge unlocked":`${b.have} of ${b.total||"?"} named`}. ${what}"><b translate="no">${b.done?"★ ":""}${esc(b.name)}</b><span>${b.done?"Unlocked":`${b.have} / ${b.total||"?"} named`}</span><i></i></button>`};
+ $("badgegrid").innerHTML=`<h3>Sections</h3>${bs.filter(b=>b.kind==="section").map(tile).join("")}<h3>World regions</h3>${bs.filter(b=>b.kind==="region").map(tile).join("")}`;
+ $("badgesum").textContent=`${won} of ${bs.length} badges unlocked. Name every snake in a section or world region at least once to unlock its badge.`;
+ [...$("badgegrid").querySelectorAll(".badge")].forEach(el=>el.onclick=()=>{
+  const id=el.dataset.id;
+  if(el.dataset.k==="section"){if(id!==country){window.scrollTo(0,0);pick(id)}return}
+  if(country!=="world"){window.scrollTo(0,0);pick("world");return}
+  if(!pool.length)return;
+  const named=loadNamed("world"),sp=pool.filter(s=>s.reg.includes(id)),left=sp.filter(s=>!named[s.sci]);
+  readSettings();begin(shuffle(left.length?left:sp));
+ });
+}
+
 const TAG={v:["Venomous – dangerous","v"],m:["Rear-fanged – not dangerous to people","m"],h:["Not dangerous to people","h"]};
 
 let country="cr",C=COUNTRIES.cr,pool=[],deck=[],i=0,score=0,streak=0,best=0,missed=[],mode="common",diff="normal",locked=false,cur=null;
@@ -394,11 +474,11 @@ async function fetchPool(key){
    res.push(...r.results);
   }
   const byId={};res.forEach(t=>byId[t.id]=t);
-  const list=c.list.filter(x=>byId[x[1]]&&byId[x[1]].default_photo).map(([sci,id,en,region,v,f])=>{
+  const list=c.list.filter(x=>byId[x[1]]&&byId[x[1]].default_photo).map(([sci,id,en,region,v,f,reg])=>{
    const t=byId[id],ph=t.default_photo,fx=c.fix[sci],img=fx?fx[0]:ph.medium_url;
    const s={sci,gen:sci.split(" ")[0],en,loc:region,locAll:region,ro:"",tid:id,pid:ph.id,fixed:!!fx,
     photos:[{img,big:img.replace("/medium.","/large."),credit:(fx?fx[1]:ph.attribution)||"iNaturalist"}],
-    url:"https://www.inaturalist.org/taxa/"+id,obs:t.observations_count||0,v,f,grp:groupOf(t)};
+    url:"https://www.inaturalist.org/taxa/"+id,obs:t.observations_count||0,v,f,grp:groupOf(t),reg:(reg||"").split(",").filter(Boolean)};
    extraPhotos(t,s);
    return s;
   });
@@ -438,6 +518,7 @@ async function loadExtras(key){
 }
 
 function renderMist(){
+ renderBadges();
  const m=loadMist(country),n=pool.filter(s=>m[s.sci]>0).length,row=$("mistrow");
  if(!n){row.classList.add("hide");row.innerHTML="";return}
  row.classList.remove("hide");
@@ -452,7 +533,8 @@ async function pick(key){
  $("title").firstChild.textContent=C.title;$("sub").textContent=C.sub;
  document.title=C.title+" Quiz";$("srcnote").textContent=C.note;
  if(location.hash.slice(1)!==C.hash)history.replaceState(null,"","#"+C.hash);
- $("go").disabled=true;$("daily").disabled=true;pool=[];$("mistrow").classList.add("hide");
+ $("go").disabled=true;$("goreg").disabled=true;$("daily").disabled=true;pool=[];$("mistrow").classList.add("hide");
+ $("regblock").classList.toggle("hide",!C.list);renderBadges();
  setHero("Loading the species list from iNaturalist…");
  try{
   cache[key]=cache[key]||await fetchPool(key);
@@ -460,7 +542,8 @@ async function pick(key){
   pool=cache[key].list;
   if(pool.length<4)throw 0;
   setHero(C.list?`${pool.length} notable snakes from around the world.`:`${cache[key].total} snake species recorded in ${C.name}.`);
-  $("go").disabled=false;
+  $("go").disabled=false;$("goreg").disabled=false;
+  try{localStorage.setItem(tkey(key),pool.length)}catch(e){}
   renderMist();
   loadExtras(key);
   renderDaily();
@@ -488,6 +571,7 @@ function distractors(s){
 // Game settings for the round in progress.
 let timerSec=0,reveal="off",daily=false,quitEarly=false,points=0,lifeFifty=0,lifeHint=0,usedLife=false,qStart=0,tick=null,raf=0,askTok=0;
 let dailyDate=null,dailyFirst=false,marks="";
+let regMode=false,phase=0,regScore=0,regRight=false,regPicked=null;
 const REVEAL_SEC=10;
 const reduceMotion=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -516,7 +600,7 @@ function seeded(str){let h=1779033703;for(const ch of str)h=Math.imul(h^ch.charC
 function setHud(){$("score").textContent=score;$("streak").textContent=streak;$("points").textContent=points.toLocaleString()}
 
 function begin(list,opts={}){
- daily=!!opts.daily;quitEarly=false;marks="";
+ daily=!!opts.daily;regMode=!!opts.reg&&!daily;regScore=0;quitEarly=false;marks="";
  if(!daily)rnd=Math.random;
  pool.forEach(s=>s.queued=null);
  deck=list;i=0;score=0;streak=0;best=0;missed=[];points=0;
@@ -541,6 +625,13 @@ function start(){
  const v=(document.querySelector('input[name="len"]:checked')||{}).value||"10";
  const n=v==="all"?pool.length:Math.min(+v,pool.length);
  begin(weighted(pool,loadMist(country)).slice(0,n));
+}
+function startReg(){
+ readSettings();
+ const v=(document.querySelector('input[name="len"]:checked')||{}).value||"10";
+ const list=pool.filter(s=>s.reg&&s.reg.length);
+ const n=v==="all"?list.length:Math.min(+v,list.length);
+ begin(weighted(list,loadMist(country)).slice(0,n),{reg:true});
 }
 function startDaily(){
  if(!pool.length)return;
@@ -598,13 +689,46 @@ function startClock(tok){
 }
 function stopClock(){clearInterval(tick);tick=null;cancelAnimationFrame(raf)}
 
+// Region game, step 1: four regions, the snake's main region plus three it does not live in.
+function regionOpts(s){
+ const others=Object.keys(REGIONS).filter(r=>!s.reg.includes(r));
+ const near=diff==="easy"?[]:shuffle((NEAR[s.reg[0]]||[]).filter(r=>others.includes(r)));
+ const picks=[...near.slice(0,diff==="hard"?3:1)];
+ for(const r of shuffle(others))if(picks.length<3&&!picks.includes(r))picks.push(r);
+ return shuffle([s.reg[0],...picks]);
+}
+function showRegions(){
+ phase=1;regPicked=null;
+ const ro=regionOpts(cur);
+ $("choices").innerHTML=ro.map(r=>`<button><b>${esc(REGIONS[r])}</b></button>`).join("");
+ [...$("choices").children].forEach((b,k)=>b.onclick=()=>pickRegion(ro[k],b));
+ $("life").classList.add("hide");
+ $("regline").className="";$("regline").textContent="Step 1 of 2: where is this snake from?";
+}
+function pickRegion(r,btn){
+ if(locked||phase!==1)return;
+ regPicked=r;regRight=!!r&&cur.reg.includes(r);
+ if(regRight){regScore++;points+=50;setHud()}
+ $("regline").className=regRight?"ok":"no";
+ $("regline").textContent=regRight?`✓ ${REGIONS[r]}, +50 points. Step 2 of 2: which snake is it?`:`✗ ${r?"Not "+REGIONS[r]+". ":""}It lives in ${regNames(cur)}. Step 2 of 2: which snake is it?`;
+ $("sr").textContent=$("regline").textContent;
+ showSpecies();
+}
+function showSpecies(){
+ phase=2;const opts=cur.opts;
+ $("choices").innerHTML=opts.map(s=>`<button>${label(s)}</button>`).join("");
+ [...$("choices").children].forEach((b,k)=>b.onclick=()=>answer(opts[k],b));
+ $("life").classList.remove("hide");renderLife();
+ const first=$("choices").children[0];if(first&&regPicked!==null)first.focus({preventScroll:true});
+}
+
 function ask(){
  locked=false;cur=deck[i];usedLife=false;qStart=0;stopClock();
  const tok=++askTok;
  if(daily)rnd=seeded(dailyDate+"|"+country+"|q"+i); // each Daily question has its own seed
  const opts=shuffle([cur,...distractors(cur)]);
  $("prog").style.width=(i/deck.length*100)+"%";
- $("qn").textContent=`${daily?`Daily #${dayNo(dailyDate)}: `:""}${i+1} of ${deck.length}`;
+ $("qn").textContent=`${daily?`Daily #${dayNo(dailyDate)}: `:regMode?"Where in the world? ":""}${i+1} of ${deck.length}`;
  const ph=photoFor(cur);cur.shown=ph;
  $("plate").innerHTML=`<div class="msg">Loading photo…</div><img alt="Photo of the snake to identify" src="${esc(ph.big)}"><span class="credit">${esc(shortCredit(ph.credit))}</span>`;
  applyReveal(0);
@@ -615,11 +739,10 @@ function ask(){
  $("tbar").style.width="100%";$("tsec").textContent=timerSec||"";
  $("trow").classList.remove("low","done");$("trow").classList.toggle("hide",!timerSec);
  const nx=deck[i+1];if(nx&&nx!==cur){nx.queued=choosePhoto(nx);const p=new Image();p.src=nx.queued.big}
- $("choices").innerHTML=opts.map(s=>`<button>${label(s)}</button>`).join("");
- [...$("choices").children].forEach((b,k)=>b.onclick=()=>answer(opts[k],b));
  cur.opts=opts;
  $("hint").textContent="";$("hint").classList.add("hide");
- $("life").classList.remove("hide");renderLife();
+ $("regline").classList.toggle("hide",!regMode);
+ if(regMode)showRegions();else{phase=2;regPicked=null;showSpecies()}
  $("result").innerHTML="";
  $("qn").focus({preventScroll:true});
 }
@@ -643,7 +766,9 @@ function renderLife(){
 }
 
 function answer(pickd,btn){
- if(locked)return;locked=true;
+ if(locked)return;
+ if(regMode&&phase===1){pickRegion(null,null)} // time ran out before a region was picked
+ locked=true;
  const elapsed=qStart?(performance.now()-qStart)/1000:Infinity;
  stopClock();applyReveal(1);
  const opts=cur.opts,right=pickd===cur;
@@ -659,6 +784,13 @@ function answer(pickd,btn){
   gained=Math.round((100+speed)*mult*(usedLife?.5:1));
   points+=gained;
   if(streak>=5&&streak%5===0)celebrate(`${streak} in a row!`);
+  const named=loadNamed(country);
+  if(!named[cur.sci]){
+   const before=new Set(badgeState().filter(b=>b.done).map(b=>b.kind+b.id));
+   named[cur.sci]=1;saveNamed(country,named);
+   const fresh=badgeState().filter(b=>b.done&&!before.has(b.kind+b.id));
+   fresh.forEach((b,k)=>setTimeout(()=>celebrate(`Badge unlocked: ${b.name}!`),900+k*2000));
+  }
  }else{
   if(btn)btn.classList.add("no");streak=0;missed.push(cur);
  }
@@ -680,6 +812,7 @@ function answer(pickd,btn){
   ${cur.en&&alt?`<div class="alt" translate="no" lang="${C.lang||"en"}">${esc(alt)}</div>`:""}
   <div class="sci" translate="no">${esc(cur.sci)}</div>
   <span class="tag ${t[1]}">${t[0]}</span>
+  ${regMode?`<div class="why"><p><b>Lives in:</b> ${esc(regNames(cur))} (${esc(cur.loc)}). ${regRight?"You got the region.":regPicked?`You picked ${esc(REGIONS[regPicked])}.`:""}</p></div>`:""}
   ${explain(right,pickd)}
   ${cur.f?`<div class="why"><p>${esc(cur.f)}</p></div>`:""}
   <div class="more"><a href="${esc(cur.url)}" target="_blank" rel="noopener">More photos and range map on iNaturalist</a> (${cur.obs.toLocaleString()} records ${esc(C.where)})</div>
@@ -719,14 +852,15 @@ function finish(){
    <div class="row" style="justify-content:center"><button class="btn" id="copy">Share my result</button></div><textarea id="sharetxt" class="share hide" readonly rows="4" aria-label="Result to copy"></textarea>`;
  }
  $("over").innerHTML=`<div class="end"><div class="big" tabindex="-1" id="bigscore">${score}/${deck.length}</div><p><b>${msg}</b> ${points.toLocaleString()} points. Best streak: ${best}.</p>
+  ${regMode?`<p>Regions right: ${regScore}/${deck.length}.</p>`:""}
   ${dailyNote}
   ${missed.length?`<div class="missed"><b>Review these (${missed.length}):</b><ul>${missed.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener" translate="no">${esc(main(s))}</a>, <em translate="no">${esc(s.sci)}</em></li>`).join("")}</ul></div>`:""}
-  <div class="row" style="justify-content:center">${missed.length?`<button class="btn" id="retry">Retry the ones I missed</button>`:""}<button class="btn ${missed.length||daily?"alt":""}" id="again">New free-play round</button><button class="btn alt" id="opts">Back to start</button></div></div>`;
+  <div class="row" style="justify-content:center">${missed.length?`<button class="btn" id="retry">Retry the ones I missed</button>`:""}<button class="btn ${missed.length||daily?"alt":""}" id="again">${regMode?"New region round":"New free-play round"}</button><button class="btn alt" id="opts">Back to start</button></div></div>`;
  $("over").classList.remove("hide");
  window.scrollTo(0,0);$("bigscore").focus({preventScroll:true});
  if(pct===100&&deck.length>=5)celebrate("Perfect round!");
- $("again").onclick=start;
- if(missed.length)$("retry").onclick=()=>{readSettings();begin(shuffle(missed))};
+ $("again").onclick=regMode?startReg:start;
+ if(missed.length){const rm=regMode;$("retry").onclick=()=>{readSettings();begin(shuffle(missed),{reg:rm})}}
  $("opts").onclick=()=>{$("over").classList.add("hide");$("start").classList.remove("hide");renderMist();renderDaily()};
  if($("copy"))$("copy").onclick=()=>shareText&&shareResult(shareText,$("copy"),$("sharetxt"));
 }
@@ -778,6 +912,16 @@ const fromHash=()=>Object.keys(COUNTRIES).find(k=>COUNTRIES[k].hash===location.h
 [...$("countries").children].forEach(b=>b.onclick=()=>{if(b.dataset.c!==country||!pool.length)pick(b.dataset.c)});
 window.addEventListener("hashchange",()=>{const k=fromHash();if(k!==country&&!$("start").classList.contains("hide"))pick(k)});
 $("go").onclick=start;
+$("goreg").onclick=startReg;
+// iPhone/iPad Safari: suggest Add to Home Screen until hidden. Not shown once it runs as an app.
+{
+ const standalone=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
+ const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+ let hidden=false;try{hidden=!!localStorage.getItem("snakequiz-installhint")}catch(e){}
+ if(ios&&!standalone&&!hidden)$("install").classList.remove("hide");
+ $("installx").onclick=()=>{$("install").classList.add("hide");try{localStorage.setItem("snakequiz-installhint","1")}catch(e){}};
+}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 $("daily").onclick=startDaily;
 $("quit").onclick=quit;
 document.addEventListener("keydown",e=>{
