@@ -2,7 +2,7 @@
 // App files: network first, cached copy when offline.
 // iNaturalist lists: network first, cached copy when offline.
 // Photos: cached copy first; the photo cache is trimmed to the newest 600.
-const APP = 'snakequiz-app-v2', DATA = 'snakequiz-data-v1', PHOTOS = 'snakequiz-photos-v1';
+const APP = 'snakequiz-app-v3', DATA = 'snakequiz-data-v1', PHOTOS = 'snakequiz-photos-v1';
 const SHELL = ['./', 'index.html', 'ids.js', 'world.js', 'world-map.js', 'vendor/d3.min.js', 'vendor/topojson-client.min.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
