@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Snake Photo Quiz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Barlow+Condensed:wght@600&display=swap" rel="stylesheet">
@@ -13,28 +13,25 @@
    PICTURE: the photo is the hero, framed like a lit patch of forest; optional headlamp reveal widens the beam
    COLOUR and TYPE: night forest teal, warm headlamp yellow for actions, moss green for right, coral for wrong;
      Atkinson Hyperlegible for reading (clear for non-native readers), Barlow Condensed for names and numbers
-   LAYOUT: one column, mobile first; start = section picker, Daily 10, quick round, options tucked away;
-     game = photo, choices, then the answer card with Next at its top */
+   LAYOUT: one column, mobile first; start = section picker, Daily 10, free play, options tucked away;
+     game = photo, choices within one phone screen, then the answer card with Next held at the bottom */
 :root{color-scheme:dark;
  --night:#0e1b1d;--canopy:#16282a;--leaf:#1e3537;--line:#2b4446;--mist:#a3b8b1;--ink:#eef3ee;
- --lamp:#ffd27a;--lamp-ink:#2a1d00;--moss:#73d08a;--coral:#ff7a66;--venom:#e5484d}
+ --lamp:#ffd27a;--lamp-ink:#2a1d00;--moss:#73d08a;--coral:#ff7a66;--venom:#d13a40}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--night);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:720px;margin:0 auto;padding:clamp(14px,4vw,32px) max(4vw,14px) 40px}
-.cond{font-family:"Barlow Condensed","Arial Narrow",sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:clamp(14px,4vw,32px) max(4vw,14px) calc(40px + env(safe-area-inset-bottom))}
+.num,.cond{font-family:"Barlow Condensed","Arial Narrow",sans-serif}
 a{color:var(--lamp)}
 button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* header */
-header{display:flex;justify-content:space-between;align-items:flex-end;gap:10px 16px;flex-wrap:wrap;margin-bottom:14px}
-h1{font:600 clamp(30px,7vw,44px)/1.02 "Barlow Condensed","Arial Narrow",sans-serif;margin:0;letter-spacing:.2px;text-wrap:balance}
-h1 small{display:block;font:400 16px/1.4 "Atkinson Hyperlegible",system-ui,sans-serif;color:var(--mist);margin-top:6px;letter-spacing:0}
-.stats{display:flex;gap:14px;color:var(--mist);font-size:14px}
-.stats span{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
-.stats b{font:600 24px/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--ink)}
-body:not(.playing) .stats{display:none}
+header{margin-bottom:14px}
+h1{font:600 clamp(30px,7vw,44px)/1.02 "Barlow Condensed","Arial Narrow",sans-serif;margin:0;text-wrap:balance}
+h1 small{display:block;font:400 16px/1.4 "Atkinson Hyperlegible",system-ui,sans-serif;color:var(--mist);margin-top:6px}
 body.playing h1{font-size:24px}
 body.playing h1 small{display:none}
 
@@ -42,22 +39,24 @@ body.playing h1 small{display:none}
 .countries{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:var(--canopy);border-radius:14px;margin-bottom:14px}
 .countries button{min-height:44px;border:0;border-radius:10px;background:transparent;font-weight:700;cursor:pointer;color:var(--mist)}
 .countries button[aria-pressed=true]{background:var(--lamp);color:var(--lamp-ink)}
-.countries button:disabled{cursor:default}
 
 /* photo plate: the lit patch of forest */
 .plate{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center;
  background:radial-gradient(120% 90% at 50% 45%,#243c3d 0%,#0a1415 70%)}
 .plate img{width:100%;height:100%;object-fit:contain;display:block;transform-origin:50% 50%}
 .plate .msg{position:absolute;inset:auto 16px 16px;color:var(--mist);text-align:center;font-size:15px}
-.plate .credit{position:absolute;right:8px;bottom:8px;max-width:calc(100% - 16px);font-size:13px;background:rgba(6,12,13,.72);color:#e7eee9;padding:3px 9px;border-radius:7px;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plate .credit{position:absolute;right:8px;bottom:8px;max-width:75%;font-size:12px;background:rgba(6,12,13,.72);color:#e7eee9;padding:3px 9px;border-radius:7px;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+a.credit{text-decoration:underline}
 .hero img{-webkit-mask-image:radial-gradient(circle at 50% 48%,#000 38%,rgba(0,0,0,.12) 62%);mask-image:radial-gradient(circle at 50% 48%,#000 38%,rgba(0,0,0,.12) 62%)}
 .hero .msg{inset:auto 0 0;padding:28px 16px 14px;background:linear-gradient(transparent,rgba(6,12,13,.9));color:var(--ink)}
+.hero .msg .btn{margin-top:8px}
 
 /* start screen blocks */
 .block{margin-top:14px;padding:16px;background:var(--canopy);border-radius:16px}
 .block h2{font:600 26px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 4px}
 .block p{margin:0 0 12px;color:var(--mist)}
 .daily{background:linear-gradient(160deg,#2a2614,var(--canopy) 70%);border:1px solid #4a4020}
+.daily .when{font-size:15px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .btn{min-height:48px;padding:10px 22px;border:0;border-radius:12px;background:var(--lamp);color:var(--lamp-ink);font-weight:700;cursor:pointer}
 .btn:disabled{opacity:.45;cursor:default}
@@ -66,65 +65,80 @@ body.playing h1 small{display:none}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips label{position:relative}
 .chips input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.chips span{display:grid;place-items:center;min-width:56px;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);font-weight:700;color:var(--mist)}
+.chips span{display:grid;place-items:center;min-width:56px;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);font:600 20px/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--mist)}
 .chips input:checked+span{border-color:var(--lamp);color:var(--ink);background:#2b2a1a}
 .chips input:focus-visible+span{outline:3px solid var(--lamp);outline-offset:2px}
-details.block summary{cursor:pointer;font-weight:700;min-height:28px;list-style-position:outside}
-.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
+details.block summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px;cursor:pointer;font-weight:700}
+details.block summary::-webkit-details-marker{display:none}
+details.block summary::after{content:"+";font-size:24px;color:var(--mist)}
+details.block[open] summary::after{content:"−"}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:8px}
 .opts label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mist);font-weight:700}
-select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--leaf);color:var(--ink)}
+select{font:inherit;font-size:16px;font-weight:400;min-height:44px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--leaf);color:var(--ink)}
+textarea.share{width:100%;font:inherit;font-size:16px;margin-top:10px;padding:8px;border-radius:10px;border:2px solid var(--line);background:var(--leaf);color:var(--ink)}
 .note{font-size:13px;color:var(--mist);margin-top:24px}
+body.playing .note{display:none}
 
 /* game */
-.gamebar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
-.qn{color:var(--mist);margin:0;font-weight:700;font-size:15px}
-.bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:12px}
-.bar i{display:block;height:100%;width:0;background:var(--lamp);transition:width .3s}
-.tbar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}
+.gamebar{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin-bottom:8px}
+.qn{margin:0;font:600 22px/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--mist);outline:none}
+.stats{display:flex;gap:14px;margin-left:auto;color:var(--mist);font-size:13px}
+.stats span{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+.stats b{font:600 22px/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--ink)}
+.bar{height:4px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:10px}
+.bar i{display:block;height:100%;width:0;background:var(--mist);transition:width .3s}
+.trow{display:flex;align-items:center;gap:10px;margin-top:8px}
+.tbar{flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
 .tbar i{display:block;height:100%;width:100%;background:var(--lamp)}
-.tbar.low i{background:var(--coral)}
-.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
-.choices button{min-height:68px;padding:10px 14px;text-align:left;background:var(--canopy);border:2px solid var(--line);border-radius:14px;cursor:pointer;line-height:1.2}
+.trow.low .tbar i{background:var(--coral)}
+.trow.done{opacity:.3}
+#tsec{font:600 22px/1 "Barlow Condensed","Arial Narrow",sans-serif;min-width:2ch;text-align:right}
+.life{margin-top:10px;gap:8px}
+.life .btn{min-height:40px;padding:4px 14px;font-size:15px}
+#hint{margin-top:8px;padding:8px 12px;border-radius:12px;background:#2b2a1a}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.choices button{min-height:64px;padding:10px 14px;text-align:left;background:var(--canopy);border:2px solid var(--line);border-radius:14px;cursor:pointer;line-height:1.2}
 .choices button:hover:not(:disabled){border-color:var(--lamp)}
 .choices button b{display:block;font:600 21px/1.05 "Barlow Condensed","Arial Narrow",sans-serif}
 .choices button span{display:block;font-size:14px;color:var(--mist);margin-top:3px}
 .choices button .sp{display:block;font-size:15px;margin-top:3px;color:#d3ded8}
 .choices .ok{border-color:var(--moss);background:#1d3a2a}
 .choices .no{border-color:var(--coral);background:#3a2120}
+.choices .ok b::before{content:"✓ ";color:var(--moss)}
+.choices .no b::before{content:"✗ ";color:var(--coral)}
 .choices button.gone{opacity:.25}
 .choices button:disabled{cursor:default}
-.life{margin-top:10px}
-.life .btn{min-height:44px;padding:6px 14px;font-size:15px}
-#hint{margin-top:10px;padding:10px 14px;border-radius:12px;background:#2b2a1a;color:var(--ink)}
 
 /* answer card */
-.card{margin-top:14px;padding:16px;background:var(--canopy);border-radius:16px;border-top:4px solid var(--moss);scroll-margin-top:12px}
+.card{margin-top:14px;padding:16px;background:var(--canopy);border-radius:16px;border-top:4px solid var(--moss);scroll-margin-top:10px}
 .card.wrong{border-top-color:var(--coral)}
-.verdict{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.verdict p{margin:0;font-weight:700;color:var(--moss)}
-.card.wrong .verdict p{color:var(--coral)}
-.card h2{font:600 30px/1.05 "Barlow Condensed","Arial Narrow",sans-serif;margin:10px 0 2px}
+.verdict{margin:0;font:600 24px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--moss)}
+.card.wrong .verdict{color:var(--coral)}
+.card h2{font:600 30px/1.05 "Barlow Condensed","Arial Narrow",sans-serif;margin:8px 0 2px}
 .card .alt{color:var(--mist)}
 .card .sci{font-style:italic;font-size:18px;color:#d3ded8}
 .tag{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;margin:8px 0 2px}
 .tag.v{background:var(--venom);color:#fff}.tag.m{background:#8a5a1c;color:#fff}.tag.h{background:#2c5a3c;color:#e9f6ec}
 .why{margin-top:12px}
 .why p{margin:0}
-.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
-.compare div{padding:10px 12px;border-radius:12px;background:var(--leaf)}
-.compare div:first-child{box-shadow:inset 3px 0 0 var(--moss)}
-.compare div:last-child{box-shadow:inset 3px 0 0 var(--coral)}
+.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.compare>div{padding:10px 12px;border-radius:12px;background:var(--leaf)}
+.compare>div:first-child{box-shadow:inset 3px 0 0 var(--moss)}
+.compare>div:last-child{box-shadow:inset 3px 0 0 var(--coral)}
+.compare img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;margin-bottom:8px;background:#0a1415}
 .compare b{display:block;font:600 19px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;margin-bottom:3px}
+.compare .tagline{display:block;font-size:13px;color:var(--mist);margin-bottom:4px}
 .warn{color:var(--coral);font-weight:700;margin-top:8px}
 .more{margin-top:12px;font-size:15px;color:var(--mist)}
+.next{display:block;width:100%;min-height:56px;margin-top:16px;position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 6px 24px rgba(0,0,0,.55);font-size:18px}
 
 /* end screen */
 .end{text-align:center;padding:20px 0}
-.end .big{font:600 clamp(64px,18vw,104px)/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--lamp)}
+.end .big{font:600 clamp(64px,18vw,104px)/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--lamp);outline:none}
 .end p{color:var(--mist)}
+.marks{font-size:22px;letter-spacing:2px}
 .missed{text-align:left;margin-top:16px}
 .missed li{margin:4px 0}
-#sharetxt{width:100%;font:inherit;font-size:16px;margin-top:10px;padding:8px;border-radius:10px;border:2px solid var(--line);background:var(--leaf);color:var(--ink)}
 
 /* celebration */
 .toast{position:fixed;top:18%;left:50%;transform:translateX(-50%);background:var(--lamp);color:var(--lamp-ink);font:600 28px/1 "Barlow Condensed","Arial Narrow",sans-serif;padding:14px 24px;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.45);z-index:20;animation:pop 1.8s ease-out forwards;pointer-events:none}
@@ -132,10 +146,18 @@ select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radiu
 @keyframes fall{to{transform:translateY(105vh) rotate(600deg)}}
 @keyframes pop{0%{transform:translateX(-50%) scale(.6);opacity:0}15%{transform:translateX(-50%) scale(1.05);opacity:1}80%{opacity:1}100%{opacity:0}}
 .hide{display:none!important}
+@media(min-width:521px){#plate{aspect-ratio:auto;height:min(55vh,490px)}}
 @media(max-width:520px){
- .choices,.compare{grid-template-columns:minmax(0,1fr)}
- .choices button{min-height:60px}
+ body.playing header{display:none}
+ #plate{aspect-ratio:3/2}
+ .hero{aspect-ratio:16/9}
+ .choices{grid-template-columns:minmax(0,1fr);gap:8px}
+ .choices button{min-height:56px;padding:8px 12px}
+ .choices button span,.choices button .sp{display:inline;margin:0 8px 0 0}
+ .compare{grid-template-columns:minmax(0,1fr)}
+ .compare img{aspect-ratio:16/9}
  .block{padding:14px}
+ .block .row>.btn{flex:1}
 }
 @media(prefers-reduced-motion:reduce){.cf{display:none}.bar i{transition:none}}
 </style>
@@ -144,7 +166,6 @@ select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radiu
 <div class="wrap">
  <header>
   <h1 id="title">Snakes of Costa Rica<small id="sub">Serpientes de Costa Rica: name the snake in the photo</small></h1>
-  <div class="stats" aria-label="Round progress"><span>Score<b id="score">0</b></span><span>Streak<b id="streak">0</b></span><span>Points<b id="points">0</b></span></div>
  </header>
 
  <section id="start">
@@ -156,10 +177,11 @@ select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radiu
   <div class="plate hero" id="hero"><div class="msg" id="loadmsg">Loading the species list from iNaturalist…</div></div>
 
   <div class="block daily">
-   <h2>Daily 10</h2>
+   <h2 id="dailytitle">Daily 10</h2>
    <p id="dailytext">Ten snakes, the same for everyone today, 15 seconds each. Compare scores when you're done.</p>
-   <div class="row"><button class="btn" id="daily" disabled>Play today's 10</button><button class="btn alt hide" id="dailycopy">Copy my result</button></div>
-   <textarea id="dailytxt" class="hide" readonly rows="3"></textarea>
+   <div class="row"><button class="btn" id="daily" disabled>Play today's 10</button><button class="btn alt hide" id="dailycopy">Share my result</button></div>
+   <textarea id="dailytxt" class="share hide" readonly rows="4" aria-label="Result to copy"></textarea>
+   <p class="when" id="dailywhen"></p>
   </div>
 
   <div class="block">
@@ -167,10 +189,10 @@ select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radiu
    <p>As many snakes as you like, with your own options.</p>
    <div class="row" style="justify-content:space-between">
     <div class="chips" role="radiogroup" aria-label="Number of questions">
-     <label><input type="radio" name="len" value="10"><span>10</span></label>
+     <label><input type="radio" name="len" value="10" checked><span>10</span></label>
      <label><input type="radio" name="len" value="25"><span>25</span></label>
      <label><input type="radio" name="len" value="50"><span>50</span></label>
-     <label><input type="radio" name="len" value="all" checked><span>All</span></label>
+     <label><input type="radio" name="len" value="all"><span>All</span></label>
     </div>
     <button class="btn" id="go" disabled>Start</button>
    </div>
@@ -189,19 +211,24 @@ select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radiu
  </section>
 
  <section id="game" class="hide">
-  <div class="gamebar"><p class="qn" id="qn"></p><button class="linkbtn" id="quit">End round</button></div>
+  <div class="gamebar">
+   <p class="qn" id="qn" tabindex="-1"></p>
+   <div class="stats" role="group" aria-label="Round progress"><span>Right<b id="score">0</b></span><span>Streak<b id="streak">0</b></span><span>Points<b id="points">0</b></span></div>
+   <button class="linkbtn" id="quit">End round</button>
+  </div>
   <div class="bar"><i id="prog"></i></div>
   <div class="plate" id="plate"></div>
-  <div class="tbar hide"><i id="tbar"></i></div>
-  <div class="choices" id="choices"></div>
+  <div class="trow hide" id="trow"><div class="tbar"><i id="tbar"></i></div><b id="tsec" aria-hidden="true"></b></div>
   <div class="row life" id="life"></div>
-  <div class="hide" id="hint"></div>
+  <div class="hide" id="hint" aria-live="polite"></div>
+  <div class="choices" id="choices"></div>
   <div id="result"></div>
  </section>
 
  <section id="over" class="hide"></section>
 
- <p class="note"><span id="srcnote"></span> Photo credits are on each photo; tap one to open the species page. Needs an internet connection. Keys 1 to 4 answer, Enter goes to the next question.</p>
+ <p class="note"><span id="srcnote"></span> Photo credits show on each photo; after you answer, tap the credit to open the species page. Needs an internet connection. On a keyboard, keys 1 to 4 answer and Enter goes on.</p>
+ <p id="sr" class="sr" aria-live="assertive"></p>
 </div>
 
 <div id="fx" aria-live="polite"></div>
@@ -211,6 +238,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radiu
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let rnd=Math.random; // swapped for a seeded generator during the Daily 10
+const getJSON=u=>fetch(u,typeof AbortSignal!=="undefined"&&AbortSignal.timeout?{signal:AbortSignal.timeout(15000)}:{}).then(r=>{if(!r.ok)throw 0;return r.json()});
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
 
@@ -236,7 +264,7 @@ function romaji(k){
 
 // Per-country settings. Photo fixes: hand-picked photos where iNaturalist's default photo did not show the snake clearly (checked 2026-11-30).
 const COUNTRIES={
- cr:{name:"Costa Rica",hash:"costa-rica",where:"in Costa Rica",title:"Snakes of Costa Rica",sub:"Serpientes de Costa Rica: name the snake in the photo",
+ cr:{name:"Costa Rica",hash:"costa-rica",lang:"es",where:"in Costa Rica",title:"Snakes of Costa Rica",sub:"Serpientes de Costa Rica: name the snake in the photo",
   place:6924,locale:"es",romaji:false,
   note:"Species list, English names and photos load live from iNaturalist: every snake species with verifiable records in Costa Rica. Spanish names follow Leenders, Reptiles of Costa Rica (2019) where the book covers the species.",
   venom:["Agkistrodon","Atropoides","Bothriechis","Bothrops","Cerrophidion","Crotalus","Lachesis","Metlapilcoatlus","Porthidium","Micrurus","Hydrophis"],
@@ -265,7 +293,7 @@ const COUNTRIES={
  "Ninia sebae":"A small harmless snake that mimics coral snake colours. Eats slugs and earthworms.",
  "Drymobius margaritiferus":"Harmless and fast. Each scale has a yellow dot. Feeds mostly on frogs."
 }},
- jp:{name:"Japan",hash:"japan",where:"in Japan",title:"Snakes of Japan",sub:"日本のヘビ: name the snake in the photo",
+ jp:{name:"Japan",hash:"japan",lang:"ja",where:"in Japan",title:"Snakes of Japan",sub:"日本のヘビ: name the snake in the photo",
   place:6737,locale:"ja",romaji:true,
   note:"Species list, English and Japanese names, and photos load live from iNaturalist: every snake species with verifiable records in Japan, sea snakes included. Romaji readings are converted automatically from the katakana.",
   // Pitvipers, elapids (coral snakes, sea snakes, sea kraits) and Rhabdophis, whose rear-fang bites can be life-threatening.
@@ -442,8 +470,9 @@ function explain(right,pickd){
  if(GROUP_LABEL[cur.grp]!==GROUP_LABEL[pickd.grp])notes+=`<p class="why">${esc(a)} is ${GROUP_LABEL[cur.grp]}; ${esc(b)} is ${GROUP_LABEL[pickd.grp]}.</p>`;
  if(cur.v==="v"&&pickd.v!=="v")notes+=`<p class="warn">Careful: ${esc(a)} is dangerous; ${esc(b)} is not.</p>`;
  else if(pickd.v==="v"&&cur.v!=="v")notes+=`<p class="why">${esc(b)} is dangerous; this one is not.</p>`;
- return `<div class="why"><p><b>You picked</b> ${esc(b)} (<em>${esc(pickd.sci)}</em>). How to tell them apart:</p>
-  <div class="compare"><div><b>${esc(a)}</b>${esc(idOf(cur)||"No notes yet.")}</div><div><b>${esc(b)}</b>${esc(idOf(pickd)||"No notes yet.")}</div></div>${notes}</div>`;
+ const box=(s,ph,tag)=>`<div><img src="${esc(ph.img)}" alt="${tag==="This snake"?"The photo you saw":"Photo of "+esc(main(s))}" loading="lazy"><span class="tagline">${tag}</span><b translate="no">${esc(main(s))}</b>${esc(idOf(s)||"No notes yet.")}</div>`;
+ return `<div class="why"><p><b>You picked</b> <span translate="no">${esc(b)}</span>. How to tell them apart:</p>
+  <div class="compare">${box(cur,cur.shown||cur.photos[0],"This snake")}${box(pickd,pickd.photos[0],"Your answer")}</div>${notes}</div>`;
 }
 const TAG={v:["Venomous – dangerous","v"],m:["Rear-fanged – not dangerous to people","m"],h:["Not dangerous to people","h"]};
 
@@ -455,7 +484,7 @@ async function fetchPool(key){
  if(c.list){
   const res=[];
   for(let k=0;k<c.list.length;k+=30){
-   const r=await fetch("https://api.inaturalist.org/v1/taxa/"+c.list.slice(k,k+30).map(x=>x[1]).join(",")).then(r=>{if(!r.ok)throw 0;return r.json()});
+   const r=await getJSON("https://api.inaturalist.org/v1/taxa/"+c.list.slice(k,k+30).map(x=>x[1]).join(","));
    res.push(...r.results);
   }
   const byId={};res.forEach(t=>byId[t.id]=t);
@@ -471,7 +500,7 @@ async function fetchPool(key){
   return {list,total:c.list.length,extras:true,extrasP:Promise.resolve()};
  }
  const api=`https://api.inaturalist.org/v1/observations/species_counts?place_id=${c.place}&taxon_id=85553&per_page=500&verifiable=true&locale=`;
- const [loc,en]=await Promise.all([c.locale,"en"].map(l=>fetch(api+l).then(r=>{if(!r.ok)throw 0;return r.json()})));
+ const [loc,en]=await Promise.all([c.locale,"en"].map(l=>getJSON(api+l)));
  const enName={};en.results.forEach(x=>enName[x.taxon.id]=x.taxon.preferred_common_name||"");
  const list=loc.results.filter(x=>x.taxon.default_photo).map(x=>{
   const t=x.taxon,sci=t.name,gen=sci.split(" ")[0],ph=t.default_photo,fx=c.fix[sci];
@@ -495,7 +524,7 @@ async function loadExtras(key){
  const need=e.list.filter(s=>!s.fixed),byId={};need.forEach(s=>byId[s.tid]=s);
  for(let k=0;k<need.length;k+=30){
   try{
-   const r=await fetch("https://api.inaturalist.org/v1/taxa/"+need.slice(k,k+30).map(s=>s.tid).join(",")).then(r=>{if(!r.ok)throw 0;return r.json()});
+   const r=await getJSON("https://api.inaturalist.org/v1/taxa/"+need.slice(k,k+30).map(s=>s.tid).join(","));
    r.results.forEach(t=>{if(byId[t.id])extraPhotos(t,byId[t.id])});
   }catch(err){}
  }
@@ -529,16 +558,16 @@ async function pick(key){
   renderMist();
   loadExtras(key);
   renderDaily();
- }catch(e){delete cache[key];if(country===key)setHero("Could not load the species list. Check your internet connection and reload the page.")}
+ }catch(e){delete cache[key];if(country===key)setHero("The species list did not load from iNaturalist. Check your internet connection, then try again.",true)}
 }
 
 const locLine=s=>s.loc?(s.ro?`${s.loc} (${s.ro})`:s.loc):"";
 const locAllLine=s=>s.locAll?(s.ro?`${s.locAll} (${s.ro})`:s.locAll):"";
 function main(s){return s.en||locLine(s)||s.sci}
 function label(s){
- if(mode==="sci")return `<b><em>${esc(s.sci)}</em></b>`;
+ if(mode==="sci")return `<b translate="no"><em>${esc(s.sci)}</em></b>`;
  const second=s.en&&s.loc&&!C.list?locLine(s):"";
- return `<b>${esc(main(s))}</b>${second?`<span>${esc(second)}</span>`:""}${s.en||s.loc?`<i class="sp">${esc(s.sci)}</i>`:""}`;
+ return `<b translate="no">${esc(main(s))}</b>${second?`<span translate="no" lang="${C.lang||"en"}">${esc(second)}</span>`:""}${s.en||s.loc?`<i class="sp" translate="no">${esc(s.sci)}</i>`:""}`;
 }
 
 function distractors(s){
@@ -551,13 +580,28 @@ function distractors(s){
 }
 
 // Game settings for the round in progress.
-let timerSec=0,reveal="off",daily=false,quitEarly=false,points=0,lifeFifty=0,lifeHint=0,usedLife=false,qStart=0,tick=null,raf=0;
+let timerSec=0,reveal="off",daily=false,quitEarly=false,points=0,lifeFifty=0,lifeHint=0,usedLife=false,qStart=0,tick=null,raf=0,askTok=0;
+let dailyDate=null,dailyFirst=false,marks="";
 const REVEAL_SEC=10;
-const todayKey=()=>new Date().toISOString().slice(0,10); // UTC date, so the Daily 10 is the same everywhere at the same moment
-const dkey=()=>`snakequiz-daily-${country}-${todayKey()}`;
-function loadDaily(){try{return JSON.parse(localStorage.getItem(dkey())||"null")}catch(e){return null}}
+const reduceMotion=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Daily 10. A new set starts at midnight UTC (the same moment everywhere). Daily #1 is 1 December 2026.
+// A shared result link carries its date (?d=YYYY-MM-DD), so the other person can play that exact set later.
+const EPOCH=Date.UTC(2026,11,1);
+const todayKey=()=>new Date().toISOString().slice(0,10);
+const dayNo=d=>Math.round((Date.parse(d+"T00:00:00Z")-EPOCH)/864e5)+1;
+const linkDay=(()=>{const d=new URLSearchParams(location.search).get("d");return d&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=todayKey()?d:null})();
+const playDay=()=>linkDay||todayKey();
+const dkey=d=>`snakequiz-daily-${country}-${d}`;
+function loadDaily(d=playDay()){try{return JSON.parse(localStorage.getItem(dkey(d))||"null")}catch(e){return null}}
+function saveDaily(d,o){try{localStorage.setItem(dkey(d),JSON.stringify(o));return true}catch(e){return false}}
 const sectionName=()=>C.list?"World":C.name;
-const shareFor=d=>`Snake quiz Daily 10 (${sectionName()}, ${todayKey()}): ${d.s}/${d.n}, ${d.p.toLocaleString()} points\n${location.href.split("#")[0]}#${C.hash}`;
+const shareFor=(d,o)=>`Snake quiz Daily #${dayNo(d)}, ${sectionName()}: ${o.s}/${o.n} right, ${o.p.toLocaleString()} points${o.a<o.n?` (stopped after ${o.a})`:""}\n${o.m||""}\n${location.origin}${location.pathname}?d=${d}#${C.hash}`;
+function untilReset(){
+ const next=new Date();next.setUTCHours(24,0,0,0);
+ const ms=next-Date.now(),h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);
+ return `New snakes in ${h} h ${m} min (at ${next.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})} your time).`;
+}
 // Seeded random numbers (mulberry32) for the Daily 10.
 function seeded(str){let h=1779033703;for(const ch of str)h=Math.imul(h^ch.charCodeAt(0),3432918353),h=h<<13|h>>>19;let a=h>>>0;
  return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -565,40 +609,51 @@ function seeded(str){let h=1779033703;for(const ch of str)h=Math.imul(h^ch.charC
 function setHud(){$("score").textContent=score;$("streak").textContent=streak;$("points").textContent=points.toLocaleString()}
 
 function begin(list,opts={}){
- daily=!!opts.daily;quitEarly=false;
+ daily=!!opts.daily;quitEarly=false;marks="";
  if(!daily)rnd=Math.random;
+ pool.forEach(s=>s.queued=null);
  deck=list;i=0;score=0;streak=0;best=0;missed=[];points=0;
  lifeFifty=lifeHint=Math.max(1,Math.floor(deck.length/10));
+ if(daily){
+  dailyFirst=!loadDaily(dailyDate);
+  // The first try counts from the first question: leaving or reloading keeps what was answered so far.
+  if(dailyFirst)saveDaily(dailyDate,{s:0,n:deck.length,p:0,a:0,m:""});
+ }
  setHud();
  document.body.classList.add("playing");
  $("start").classList.add("hide");$("over").classList.add("hide");$("game").classList.remove("hide");
  window.scrollTo(0,0);
  ask();
 }
-function readSettings(){mode=$("mode").value;diff=$("diff").value;timerSec=+$("timer").value;reveal=$("reveal").value}
+function readSettings(){
+ mode=$("mode").value;diff=$("diff").value;timerSec=+$("timer").value;reveal=$("reveal").value;
+ if(reveal==="zoom"&&reduceMotion())reveal="lamp";
+}
 function start(){
  readSettings();
- const v=(document.querySelector('input[name="len"]:checked')||{}).value||"all";
+ const v=(document.querySelector('input[name="len"]:checked')||{}).value||"10";
  const n=v==="all"?pool.length:Math.min(+v,pool.length);
  begin(weighted(pool,loadMist(country)).slice(0,n));
 }
-async function startDaily(){
- $("daily").disabled=true;
- try{await cache[country].extrasP}catch(e){}
- $("daily").disabled=false;
- mode=$("mode").value;diff="normal";timerSec=15;reveal="off";
- rnd=seeded(todayKey()+"|"+country);
- begin(shuffle(pool).slice(0,Math.min(10,pool.length)),{daily:true});
+function startDaily(){
+ if(!pool.length)return;
+ // Fixed rules so scores compare: common names, same-group wrong answers, 15 s, no reveal.
+ mode="common";diff="normal";timerSec=15;reveal="off";
+ dailyDate=playDay();
+ const seed=dailyDate+"|"+country;
+ const list=pool.map(s=>[seeded(seed+"|"+s.sci)(),s]).sort((a,b)=>a[0]-b[0]).slice(0,10).map(x=>x[1]);
+ begin(list,{daily:true});
 }
 
-// A different photo from last time when the species has more than one (the Daily 10 uses its seeded pick).
+// A different photo from last time when the species has more than one. The Daily 10 always uses the first photo.
 function choosePhoto(s){
- const n=s.photos.length;if(n===1)return s.photos[0];
- if(daily)return s.photos[rnd()*n|0];
+ const n=s.photos.length;
+ if(n===1||daily)return s.photos[0];
  let k;do{k=Math.random()*n|0}while(k===s.lastPhoto);
  s.lastPhoto=k;return s.photos[k];
 }
 function photoFor(s){const q=s.queued;s.queued=null;return q||choosePhoto(s)}
+const shortCredit=c=>c.replace(/,\s*uploaded by.*$/i,"").replace(/,\s*(some|all|no) rights reserved.*$/i,"");
 
 // Photo reveal: p goes from 0 (start) to 1 (whole photo). Headlamp widens a circle of light; zoom pulls back from a close-up.
 function applyReveal(p){
@@ -616,72 +671,83 @@ function revealLoop(){
  if(p<1)raf=requestAnimationFrame(revealLoop);
 }
 
-function startClock(){
- if(qStart||locked)return;qStart=performance.now();
+function startClock(tok){
+ if(tok!==askTok||qStart||locked)return;
+ qStart=performance.now();
  if(reveal!=="off")raf=requestAnimationFrame(revealLoop);
- if(!timerSec){$("tbar").parentNode.classList.add("hide");return}
- $("tbar").parentNode.classList.remove("hide");
+ if(!timerSec)return;
+ let last=qStart;
  tick=setInterval(()=>{
-  const left=Math.max(0,1-(performance.now()-qStart)/1000/timerSec);
+  const now=performance.now();
+  // If the page was frozen (phone switched apps), don't count that time.
+  if(now-last>1000)qStart+=now-last-100;
+  last=now;
+  const leftS=Math.max(0,timerSec-(now-qStart)/1000),left=leftS/timerSec;
   $("tbar").style.width=(left*100)+"%";
-  $("tbar").parentNode.classList.toggle("low",left<.3);
-  if(left<=0)answer(null,null,null);
+  $("tsec").textContent=Math.ceil(leftS);
+  $("trow").classList.toggle("low",left<.3);
+  if(leftS<=0)answer(null,null);
  },100);
 }
 function stopClock(){clearInterval(tick);tick=null;cancelAnimationFrame(raf)}
 
 function ask(){
  locked=false;cur=deck[i];usedLife=false;qStart=0;stopClock();
+ const tok=++askTok;
+ if(daily)rnd=seeded(dailyDate+"|"+country+"|q"+i); // each Daily question has its own seed
  const opts=shuffle([cur,...distractors(cur)]);
  $("prog").style.width=(i/deck.length*100)+"%";
- $("qn").textContent=`${daily?"Daily 10, question":"Question"} ${i+1} of ${deck.length}`;
- const ph=photoFor(cur);
- $("plate").innerHTML=`<div class="msg">Loading photo…</div><img alt="Photo of the snake to identify" src="${esc(ph.big)}"><a class="credit" href="${esc(cur.url)}" target="_blank" rel="noopener">${esc(ph.credit)}</a>`;
+ $("qn").textContent=`${daily?`Daily #${dayNo(dailyDate)}: `:""}${i+1} of ${deck.length}`;
+ const ph=photoFor(cur);cur.shown=ph;
+ $("plate").innerHTML=`<div class="msg">Loading photo…</div><img alt="Photo of the snake to identify" src="${esc(ph.big)}"><span class="credit">${esc(shortCredit(ph.credit))}</span>`;
  applyReveal(0);
- const im=$("plate").querySelector("img");
- im.onerror=()=>{if(im.src!==ph.img)im.src=ph.img;else startClock()};
- im.onload=()=>startClock();
- const qi=i;setTimeout(()=>{if(i===qi)startClock()},4000); // start anyway if the photo is slow
- $("tbar").style.width="100%";$("tbar").parentNode.classList.remove("low");$("tbar").parentNode.classList.toggle("hide",!timerSec);
+ const im=$("plate").querySelector("img"),msg=$("plate").querySelector(".msg");
+ im.onload=()=>{if(tok!==askTok)return;msg.remove();startClock(tok)};
+ im.onerror=()=>{if(tok!==askTok)return;if(im.src!==ph.img)im.src=ph.img;else{msg.textContent="The photo did not load. Answer anyway, or end the round.";startClock(tok)}};
+ if(!daily)setTimeout(()=>startClock(tok),4000); // free play: start anyway if the photo is slow
+ $("tbar").style.width="100%";$("tsec").textContent=timerSec||"";
+ $("trow").classList.remove("low","done");$("trow").classList.toggle("hide",!timerSec);
  const nx=deck[i+1];if(nx&&nx!==cur){nx.queued=choosePhoto(nx);const p=new Image();p.src=nx.queued.big}
  $("choices").innerHTML=opts.map(s=>`<button>${label(s)}</button>`).join("");
- [...$("choices").children].forEach((b,k)=>b.onclick=()=>answer(opts[k],b,opts));
+ [...$("choices").children].forEach((b,k)=>b.onclick=()=>answer(opts[k],b));
  cur.opts=opts;
  $("hint").textContent="";$("hint").classList.add("hide");
- renderLife();
+ $("life").classList.remove("hide");renderLife();
  $("result").innerHTML="";
+ $("qn").focus({preventScroll:true});
 }
 
 // Lifelines: 50/50 removes two wrong answers; Hint shows the range (World) or the genus. Using one halves that question's points.
 function renderLife(){
- $("life").innerHTML=`<button class="btn alt" id="l50" ${lifeFifty&&!locked?"":"disabled"}>50/50 (${lifeFifty} left)</button><button class="btn alt" id="lhint" ${lifeHint&&!locked?"":"disabled"}>Hint (${lifeHint} left)</button>`;
+ $("life").innerHTML=`<button class="btn alt" id="l50" ${lifeFifty?"":"disabled"}>50/50 (${lifeFifty} left)</button><button class="btn alt" id="lhint" ${lifeHint?"":"disabled"}>Hint (${lifeHint} left)</button>`;
  $("l50").onclick=()=>{
   if(!lifeFifty||locked)return;lifeFifty--;usedLife=true;
   const wrong=[...$("choices").children].filter((b,k)=>cur.opts[k]!==cur&&!b.disabled);
   wrong.sort(()=>Math.random()-.5).slice(0,2).forEach(b=>{b.disabled=true;b.classList.add("gone")});
   renderLife();
+  const first=[...$("choices").children].find(b=>!b.disabled);if(first)first.focus();
  };
  $("lhint").onclick=()=>{
   if(!lifeHint||locked)return;lifeHint--;usedLife=true;
-  $("hint").innerHTML=C.list?`<b>Hint:</b> found in ${esc(cur.loc)}.`:`<b>Hint:</b> genus <em>${esc(cur.gen)}</em>.`;
+  $("hint").innerHTML=C.list?`<b>Hint:</b> found in ${esc(cur.loc)}.`:`<b>Hint:</b> genus <em translate="no">${esc(cur.gen)}</em>.`;
   $("hint").classList.remove("hide");
-  renderLife();
+  renderLife();$("lhint").focus();
  };
 }
 
-function answer(pickd,btn,opts){
+function answer(pickd,btn){
  if(locked)return;locked=true;
- const elapsed=qStart?(performance.now()-qStart)/1000:0;
+ const elapsed=qStart?(performance.now()-qStart)/1000:Infinity;
  stopClock();applyReveal(1);
- opts=cur.opts;
- const right=pickd===cur;
+ const opts=cur.opts,right=pickd===cur;
  [...$("choices").children].forEach((b,k)=>{b.disabled=true;if(opts[k]===cur)b.classList.add("ok")});
+ $("life").classList.add("hide");$("trow").classList.add("done");
  let gained=0;
  if(right){
   score++;streak++;best=Math.max(best,streak);
   // Points: 100 for a right answer, up to 100 more for speed (with timer or reveal), times a streak bonus; halved if a lifeline was used.
   const T=timerSec||(reveal!=="off"?REVEAL_SEC:0);
-  const speed=T?Math.round(100*Math.max(0,1-elapsed/T)):0;
+  const speed=T&&isFinite(elapsed)?Math.round(100*Math.max(0,1-elapsed/T)):0;
   const mult=streak>=10?2:streak>=5?1.5:streak>=3?1.2:1;
   gained=Math.round((100+speed)*mult*(usedLife?.5:1));
   points+=gained;
@@ -689,71 +755,80 @@ function answer(pickd,btn,opts){
  }else{
   if(btn)btn.classList.add("no");streak=0;missed.push(cur);
  }
+ marks+=right?"✓":"✗";
  const m=loadMist(country),was=m[cur.sci]||0;
  if(right){if(was>1)m[cur.sci]=was-1;else delete m[cur.sci]}else m[cur.sci]=Math.min(was+2,6);
  saveMist(country,m);
- setHud();renderLife();
+ if(daily&&dailyFirst)saveDaily(dailyDate,{s:score,n:deck.length,p:points,a:i+1,m:marks});
+ setHud();
+ // After answering, the credit becomes a link to the species page.
+ const cr=$("plate").querySelector(".credit");
+ if(cr)cr.outerHTML=`<a class="credit" href="${esc(cur.url)}" target="_blank" rel="noopener">${esc(cur.shown.credit)}</a>`;
  const t=TAG[cur.v];
- const head=right?`Correct, +${gained.toLocaleString()} points`:pickd?"Not quite":"Time's up";
+ const head=right?`✓ Right, +${gained.toLocaleString()} points`:pickd?"✗ Wrong":"✗ Time's up";
  const alt=locAllLine(cur);
  $("result").innerHTML=`<div class="card ${right?"":"wrong"}" id="card">
-  <div class="verdict"><p>${esc(head)}</p><button class="btn" id="next">${i+1<deck.length?"Next":"See results"}</button></div>
-  <h2>${esc(cur.en||alt||cur.sci)}</h2>
-  ${cur.en&&alt?`<div class="alt">${esc(alt)}</div>`:""}
-  <div class="sci">${esc(cur.sci)}</div>
+  <p class="verdict">${esc(head)}</p>
+  <h2 translate="no">${esc(cur.en||alt||cur.sci)}</h2>
+  ${cur.en&&alt?`<div class="alt" translate="no" lang="${C.lang||"en"}">${esc(alt)}</div>`:""}
+  <div class="sci" translate="no">${esc(cur.sci)}</div>
   <span class="tag ${t[1]}">${t[0]}</span>
   ${explain(right,pickd)}
   ${cur.f?`<div class="why"><p>${esc(cur.f)}</p></div>`:""}
-  <div class="more"><a href="${esc(cur.url)}" target="_blank" rel="noopener">More photos and range map on iNaturalist</a>, ${cur.obs.toLocaleString()} records ${esc(C.where)}</div>
+  <div class="more"><a href="${esc(cur.url)}" target="_blank" rel="noopener">More photos and range map on iNaturalist</a> (${cur.obs.toLocaleString()} records ${esc(C.where)})</div>
+  <button class="btn next" id="next">${i+1<deck.length?"Next snake":"See results"}</button>
  </div>`;
  $("next").onclick=next;
- const card=$("card"),r=card.getBoundingClientRect();
- if(r.top>innerHeight*.6)card.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+ $("sr").textContent=`${head}. ${main(cur)}.`;
+ const card=$("card");
+ if(card.getBoundingClientRect().top>innerHeight*.55)card.scrollIntoView({behavior:reduceMotion()?"auto":"smooth",block:"start"});
  $("next").focus({preventScroll:true});
 }
 
-function next(){i++;if(i<deck.length){ask();window.scrollTo({top:0})}else finish()}
+function next(){i++;if(i<deck.length){window.scrollTo({top:0});ask()}else finish()}
 
 function quit(){
- stopClock();
+ stopClock();askTok++;
  const done=locked?i+1:i;
+ locked=true;
  if(!done){document.body.classList.remove("playing");$("game").classList.add("hide");$("start").classList.remove("hide");renderMist();renderDaily();return}
  quitEarly=true;deck=deck.slice(0,done);finish();
 }
 
 function finish(){
- stopClock();
+ stopClock();askTok++;
  document.body.classList.remove("playing");
  $("prog").style.width="100%";
  $("game").classList.add("hide");
  const pct=Math.round(score/deck.length*100);
- const msg=pct===100?"Perfect. Field-guide level.":pct>=70?"Strong herper eyes.":pct>=40?"Getting there.":"Time for another round.";
+ const msg=pct===100?"Perfect!":pct>=70?"Excellent!":pct>=40?"Good try.":"Keep practising.";
  let dailyNote="",shareText="";
  if(daily){
-  const prev=loadDaily();
-  if(!prev&&!quitEarly){try{localStorage.setItem(dkey(),JSON.stringify({s:score,n:deck.length,p:points}))}catch(e){}}
-  const saved=loadDaily();
-  if(saved)shareText=shareFor(saved);
-  dailyNote=quitEarly&&!prev?`<p>You ended the Daily 10 early, so it wasn't saved. You can play it again today.</p>`:
-   `<p>${prev?`Practice replay. Your first try today: ${prev.s}/${prev.n}, ${prev.p.toLocaleString()} points.`:"Today's Daily 10 is saved."} Everyone gets the same 10 snakes today, so send your result to compare.</p>
-   <div class="row" style="justify-content:center"><button class="btn" id="copy">Copy my result</button></div><textarea id="sharetxt" class="hide" readonly rows="3"></textarea>`;
+  const saved=loadDaily(dailyDate);
+  const rec=dailyFirst?(saved||{s:score,n:deck.length,p:points,a:deck.length,m:marks}):saved;
+  if(rec)shareText=shareFor(dailyDate,rec);
+  dailyNote=`<p>${dailyFirst?(saved?`Daily #${dayNo(dailyDate)} saved.`:"This browser could not save your result, but you can still share it."):`Practice replay. Your first try: ${rec.s}/${rec.n}, ${rec.p.toLocaleString()} points.`} Everyone gets the same 10 snakes for this day.</p>
+   ${rec&&rec.m?`<p class="marks" aria-label="Right and wrong answers in order">${esc(rec.m)}</p>`:""}
+   <div class="row" style="justify-content:center"><button class="btn" id="copy">Share my result</button></div><textarea id="sharetxt" class="share hide" readonly rows="4" aria-label="Result to copy"></textarea>`;
  }
- $("over").innerHTML=`<div class="end"><div class="big">${score}/${deck.length}</div><p><b>${msg}</b> ${points.toLocaleString()} points. Best streak: ${best}.</p>
+ $("over").innerHTML=`<div class="end"><div class="big" tabindex="-1" id="bigscore">${score}/${deck.length}</div><p><b>${msg}</b> ${points.toLocaleString()} points. Best streak: ${best}.</p>
   ${dailyNote}
-  ${missed.length?`<div class="missed"><b>Review these (${missed.length}):</b><ul>${missed.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(main(s))}</a>, <em>${esc(s.sci)}</em></li>`).join("")}</ul></div>`:""}
-  <div class="row" style="justify-content:center">${missed.length?`<button class="btn" id="retry">Retry the ones I missed</button>`:""}<button class="btn ${missed.length?"alt":""}" id="again">New round</button><button class="btn alt" id="opts">Back to start</button></div></div>`;
+  ${missed.length?`<div class="missed"><b>Review these (${missed.length}):</b><ul>${missed.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener" translate="no">${esc(main(s))}</a>, <em translate="no">${esc(s.sci)}</em></li>`).join("")}</ul></div>`:""}
+  <div class="row" style="justify-content:center">${missed.length?`<button class="btn" id="retry">Retry the ones I missed</button>`:""}<button class="btn ${missed.length||daily?"alt":""}" id="again">New free-play round</button><button class="btn alt" id="opts">Back to start</button></div></div>`;
  $("over").classList.remove("hide");
- window.scrollTo(0,0);
+ window.scrollTo(0,0);$("bigscore").focus({preventScroll:true});
  if(pct===100&&deck.length>=5)celebrate("Perfect round!");
  $("again").onclick=start;
  if(missed.length)$("retry").onclick=()=>{readSettings();begin(shuffle(missed))};
  $("opts").onclick=()=>{$("over").classList.add("hide");$("start").classList.remove("hide");renderMist();renderDaily()};
- if($("copy"))$("copy").onclick=()=>copyText(shareText,$("copy"),$("sharetxt"));
+ if($("copy"))$("copy").onclick=()=>shareText&&shareResult(shareText,$("copy"),$("sharetxt"));
 }
 
-async function copyText(text,btn,area){
+// Share sheet on phones (LINE, WhatsApp…), copy on computers, and a text box to copy by hand if both fail.
+async function shareResult(text,btn,area){
+ if(navigator.share){try{await navigator.share({text});return}catch(e){if(e&&e.name==="AbortError")return}}
  try{await navigator.clipboard.writeText(text);btn.textContent="Copied"}
- catch(e){area.value=text;area.classList.remove("hide");area.select();btn.textContent="Copy the text below"}
+ catch(e){area.value=text;area.classList.remove("hide");area.focus();area.setSelectionRange(0,1e5);btn.textContent="Copy the text below"}
 }
 
 // Short celebration: a banner, plus confetti unless reduced motion is on.
@@ -761,7 +836,7 @@ function celebrate(text){
  const fx=$("fx");
  const t=document.createElement("div");t.className="toast";t.textContent=text;fx.appendChild(t);
  setTimeout(()=>t.remove(),1800);
- if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ if(reduceMotion())return;
  const cols=["#ffd27a","#73d08a","#ff7a66","#8fd3ff","#eef3ee"];
  for(let k=0;k<36;k++){
   const c=document.createElement("i");c.className="cf";
@@ -772,33 +847,39 @@ function celebrate(text){
 }
 
 function renderDaily(){
- const d=loadDaily();
+ const d=playDay(),rec=loadDaily(d),fromLink=linkDay&&linkDay!==todayKey();
  $("daily").disabled=!pool.length;
- $("daily").textContent=d?"Replay for practice":"Play today's 10";
- $("daily").classList.toggle("alt",!!d);
- $("dailytext").textContent=d?`Done today: ${d.s}/${d.n}, ${d.p.toLocaleString()} points. A new set starts at midnight UTC.`:"Ten snakes, the same for everyone today, 15 seconds each. Compare scores when you're done.";
- $("dailycopy").classList.toggle("hide",!d);$("dailytxt").classList.add("hide");$("dailycopy").textContent="Copy my result";
- $("dailycopy").onclick=()=>{const d2=loadDaily();if(d2)copyText(shareFor(d2),$("dailycopy"),$("dailytxt"))};
+ $("dailytitle").textContent=`Daily #${dayNo(d)}`;
+ $("daily").textContent=rec?"Replay for practice":fromLink?"Play this set":"Play today's 10";
+ $("daily").classList.toggle("alt",!!rec);
+ const status=rec?`Your result: ${rec.s}/${rec.n} right, ${rec.p.toLocaleString()} points${rec.a<rec.n?` (stopped after ${rec.a})`:""}.`:"Ten snakes, the same for everyone, 15 seconds each. Share your result to compare.";
+ $("dailytext").textContent=(fromLink?`This is the set from the link you opened (${d}). `:"")+status;
+ $("dailywhen").innerHTML=fromLink?`<a href="${esc(location.pathname)}#${esc(C.hash)}">Go to today's Daily</a>`:esc(untilReset());
+ $("dailycopy").classList.toggle("hide",!rec);$("dailytxt").classList.add("hide");$("dailycopy").textContent="Share my result";
+ $("dailycopy").onclick=()=>{const r=loadDaily(d);if(r)shareResult(shareFor(d,r),$("dailycopy"),$("dailytxt"))};
 }
 
 // Start-screen picture: a random snake from this section, lit like a headlamp beam.
-function setHero(text){
+function setHero(text,retry){
  const s=pool.length?pool[Math.random()*pool.length|0]:null,ph=s&&s.photos[0];
- $("hero").innerHTML=(ph?`<img alt="" src="${esc(ph.big)}" onerror="this.remove()">`:"")+`<div class="msg" id="loadmsg"></div>`;
+ $("hero").innerHTML=(ph?`<img alt="" src="${esc(ph.big)}" onerror="this.remove()">`:"")+`<div class="msg"><span id="loadmsg"></span>${retry?`<br><button class="btn" id="retryload">Try again</button>`:""}</div>`;
  $("loadmsg").textContent=text;
+ if(retry)$("retryload").onclick=()=>pick(country);
 }
 
 const fromHash=()=>Object.keys(COUNTRIES).find(k=>COUNTRIES[k].hash===location.hash.slice(1))||"cr";
-[...$("countries").children].forEach(b=>b.onclick=()=>{if(b.dataset.c!==country)pick(b.dataset.c)});
+[...$("countries").children].forEach(b=>b.onclick=()=>{if(b.dataset.c!==country||!pool.length)pick(b.dataset.c)});
 window.addEventListener("hashchange",()=>{const k=fromHash();if(k!==country&&!$("start").classList.contains("hide"))pick(k)});
 $("go").onclick=start;
 $("daily").onclick=startDaily;
 $("quit").onclick=quit;
 document.addEventListener("keydown",e=>{
- if($("game").classList.contains("hide"))return;
- if(!locked&&/^[1-4]$/.test(e.key)){const b=$("choices").children[+e.key-1];if(b)b.click()}
- else if(locked&&e.key==="Enter"&&document.activeElement.id!=="next"){const n=$("next");if(n)n.click()}
+ if($("game").classList.contains("hide")||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+ if(e.target.closest&&e.target.closest("input,select,textarea"))return;
+ if(!locked&&/^[1-4]$/.test(e.key)){const b=$("choices").children[+e.key-1];if(b&&!b.disabled)b.click()}
+ else if(locked&&e.key==="Enter"&&!(e.target.closest&&e.target.closest("a,button"))){const n=$("next");if(n)n.click()}
 });
+setInterval(()=>{if(!$("start").classList.contains("hide")&&!linkDay)$("dailywhen").textContent=untilReset()},60000);
 pick(fromHash());
 }
 </script>
