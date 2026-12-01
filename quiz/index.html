@@ -203,7 +203,7 @@ body.playing .note{display:none}
    <summary>Options for free play</summary>
    <div class="opts">
     <label>Answers as<select id="mode"><option value="common">Common names</option><option value="sci">Scientific names</option></select></label>
-    <label>Wrong answers<select id="diff"><option value="normal">Same group (vipers, boas…)</option><option value="hard">Same genus first (hard)</option></select></label>
+    <label>Difficulty<select id="diff"><option value="easy">Easy: any snakes</option><option value="normal" selected>Medium: same group (vipers, boas…)</option><option value="hard">Hard: same genus first</option></select></label>
     <label>Timer<select id="timer"><option value="0">Off</option><option value="15">15 seconds</option><option value="8">8 seconds</option></select></label>
     <label>Photo reveal<select id="reveal"><option value="off">Off</option><option value="lamp">Headlamp: light widens</option><option value="zoom">Zoom: starts close up</option></select></label>
    </div>
@@ -474,8 +474,8 @@ function label(s){
 
 function distractors(s){
  const others=shuffle(pool.filter(o=>o!==s));
- // Same group first (vipers with vipers, boas with boas), then the wider group, then same danger class. Hard tries the same genus first.
- const tiers=[...(diff==="hard"?[o=>o.gen===s.gen]:[]),o=>o.grp===s.grp,o=>SUP[o.grp]===SUP[s.grp],o=>o.v===s.v,()=>true];
+ // Easy mixes any snakes. Medium: same group first (vipers with vipers, boas with boas), then the wider group, then same danger class. Hard tries the same genus first.
+ const tiers=diff==="easy"?[()=>true]:[...(diff==="hard"?[o=>o.gen===s.gen]:[]),o=>o.grp===s.grp,o=>SUP[o.grp]===SUP[s.grp],o=>o.v===s.v,()=>true];
  const picks=[];
  for(const t of tiers){for(const o of others){if(picks.length<3&&!picks.includes(o)&&t(o))picks.push(o)}}
  return picks;
