@@ -233,6 +233,7 @@ body.playing .note{display:none}
 
 <div id="fx" aria-live="polite"></div>
 <script src="ids.js"></script>
+<script src="world.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -324,111 +325,12 @@ const COUNTRIES={
  "Achalinus spinalis":"A small burrowing snake with iridescent skin, rarely seen above ground.",
  "Indotyphlops braminus":"Introduced worldwide in plant pots. All individuals are female and reproduce without males."
 }},
- world:{name:"the world",hash:"world",title:"Snakes of the World",sub:"100 iconic species: name the snake in the photo",
+ world:{name:"the world",hash:"world",title:"Snakes of the World",sub:"300 notable species: name the snake in the photo",
   where:"worldwide",
-  note:"A hand-picked list of 100 iconic snakes from every continent with snakes. Photos and record counts load live from iNaturalist.",
-  // [scientific name, iNaturalist taxon id, English name, range, v dangerous / m rear-fanged, not dangerous / h non-venomous, fact]
-  list:[["Ophiophagus hannah",30472,"King Cobra","South and Southeast Asia","v","The longest venomous snake, up to about 5.5 m. It eats mostly other snakes."],
-   ["Naja naja",53492,"Indian Cobra","South Asia","v","One of India's 'big four' snakes responsible for most snakebite deaths there."],
-   ["Naja kaouthia",106447,"Monocled Cobra","South and Southeast Asia","v","Named for the single ring-shaped mark on the back of its hood."],
-   ["Naja nivea",30487,"Cape Cobra","Southern Africa","v","Ranges from yellow to brown to speckled. Common in dry scrub of South Africa."],
-   ["Naja haje",30479,"Egyptian Cobra","North Africa","v","The cobra of ancient Egyptian royal symbols, the uraeus."],
-   ["Naja nigricollis",30476,"Black-necked Spitting Cobra","Sub-Saharan Africa","v","Sprays venom toward the eyes of a threat from up to about 2–3 m."],
-   ["Hemachatus haemachatus",30652,"Rinkhals","Southern Africa","v","A spitting elapid that may play dead, belly up, when threatened."],
-   ["Dendroaspis polylepis",30405,"Black Mamba","Sub-Saharan Africa","v","Named for the inky-black inside of its mouth, not its grey-brown body."],
-   ["Dendroaspis angusticeps",30411,"Eastern Green Mamba","East Africa","v","A shy, bright green tree dweller of coastal forests."],
-   ["Dendroaspis viridis",30407,"Western Green Mamba","West Africa","v","A long, slender tree mamba with black-edged scales."],
-   ["Bungarus caeruleus",96224,"Common Krait","South Asia","v","Active at night; often bites people sleeping on the floor."],
-   ["Bungarus fasciatus",30448,"Banded Krait","South and Southeast Asia","v","Boldly banded in black and yellow; slow and reluctant to bite by day."],
-   ["Calliophis bivirgatus",558849,"Blue Coral Snake","Southeast Asia","v","Its venom glands run about a quarter of its body length."],
-   ["Micrurus fulvius",73867,"Eastern Coral Snake","Southeastern United States","v","Red touches yellow on this species; many harmless mimics share its colours."],
-   ["Oxyuranus microlepidotus",35172,"Inland Taipan","Central Australia","v","Has the most toxic venom of any land snake in lab tests, yet bites are very rare."],
-   ["Oxyuranus scutellatus",35170,"Coastal Taipan","Northern Australia and New Guinea","v","A fast, alert hunter of rats along Australia's tropical coast."],
-   ["Pseudonaja textilis",35140,"Eastern Brown Snake","Eastern Australia","v","Causes more snakebite deaths in Australia than any other species."],
-   ["Notechis scutatus",35178,"Tiger Snake","Southern Australia","v","Island populations include giants that feed on seabird chicks."],
-   ["Pseudechis porphyriacus",35153,"Red-bellied Black Snake","Eastern Australia","v","Glossy black above, red on the sides; common near water."],
-   ["Acanthophis antarcticus",35060,"Common Death Adder","Australia","v","Lures prey by wiggling a worm-like tail tip."],
-   ["Laticauda colubrina",68343,"Yellow-lipped Sea Krait","Indo-Pacific coasts","v","Hunts eels at sea but returns to land to digest and lay eggs."],
-   ["Hydrophis platurus",35164,"Yellow-bellied Sea Snake","Indian and Pacific Oceans","v","The most widespread snake on Earth, drifting in the open ocean."],
-   ["Bitis arietans",30851,"Puff Adder","Africa and Arabia","v","Causes most serious snakebites in Africa; it sits still rather than flee."],
-   ["Bitis gabonica",30853,"Gaboon Viper","Central and West Africa","v","Has the longest fangs of any snake, up to about 5 cm."],
-   ["Bitis nasicornis",30855,"Rhinoceros Viper","Central and West Africa","v","Wears horn-like scales on its snout and a bright geometric pattern."],
-   ["Atheris squamigera",30877,"Variable Bush Viper","Central Africa","v","A tree viper with rough, keeled scales; green, yellow or red."],
-   ["Cerastes cerastes",30810,"Desert Horned Viper","North Africa and the Middle East","v","Buries itself in sand with only its eyes and horns showing."],
-   ["Echis carinatus",31079,"Saw-scaled Viper","South Asia and the Middle East","v","Rubs its scales together to make a rasping warning sound."],
-   ["Daboia russelii",30687,"Russell's Viper","South Asia","v","One of India's 'big four'; a hiss like a pressure cooker."],
-   ["Vipera berus",966698,"Common European Adder","Europe and northern Asia","v","The only venomous snake in Britain; reaches north of the Arctic Circle."],
-   ["Vipera ammodytes",1701177,"Nose-horned Viper","Southeastern Europe","v","Has a single soft horn on its snout."],
-   ["Pseudocerastes urarachnoides",73927,"Spider-tailed Horned Viper","Western Iran","v","Its tail ends in a spider-like lure that attracts birds."],
-   ["Calloselasma rhodostoma",30825,"Malayan Pit Viper","Southeast Asia","v","A ground-dwelling viper of plantations; a major cause of bites in the region."],
-   ["Deinagkistrodon acutus",30685,"Hundred-pace Viper","Southern China and Taiwan","v","Its name claims a victim walks only a hundred paces after a bite."],
-   ["Trimeresurus albolabris",146506,"White-lipped Pit Viper","South and Southeast Asia","v","A green tree viper with a pale lip stripe; common near villages."],
-   ["Trimeresurus insularis",146509,"White-lipped Island Pit Viper","Lesser Sunda Islands, Indonesia","v","Known for a striking sky-blue colour form."],
-   ["Tropidolaemus wagleri",30936,"Wagler's Pit Viper","Southeast Asia","v","Kept in Penang's Temple of the Azure Cloud, the 'snake temple'."],
-   ["Protobothrops flavoviridis",31001,"Habu","Ryukyu Islands, Japan","v","The habu of Okinawa, also steeped in awamori liquor as habushu."],
-   ["Crotalus adamanteus",53491,"Eastern Diamondback Rattlesnake","Southeastern United States","v","The heaviest venomous snake in the Americas."],
-   ["Crotalus atrox",30764,"Western Diamondback Rattlesnake","Southwestern United States and Mexico","v","Black and white bands on the tail give it the name 'coon tail'."],
-   ["Crotalus horridus",30746,"Timber Rattlesnake","Eastern United States","v","Appeared on the 'Don't Tread on Me' flag of the American Revolution."],
-   ["Crotalus cerastes",30751,"Sidewinder","Southwestern United States and Mexico","v","Moves sideways across loose sand, leaving J-shaped tracks."],
-   ["Crotalus scutulatus",30719,"Mojave Rattlesnake","Southwestern United States and Mexico","v","Some populations carry a strongly neurotoxic venom."],
-   ["Crotalus durissus",30693,"South American Rattlesnake","South America","v","Its venom is mainly neurotoxic, unusual for a rattlesnake."],
-   ["Sistrurus miliarius",30983,"Pygmy Rattlesnake","Southeastern United States","v","Its tiny rattle buzzes like an insect."],
-   ["Agkistrodon piscivorus",904170,"Cottonmouth","Southeastern United States","v","Gapes to show the white lining of its mouth when threatened."],
-   ["Agkistrodon contortrix",912622,"Copperhead","Eastern United States","v","Causes many bites in the United States, but deaths are very rare."],
-   ["Bothrops asper",30798,"Fer-de-lance","Central and northern South America","v","Causes most venomous snakebites in Central America."],
-   ["Bothrops insularis",539415,"Golden Lancehead","Queimada Grande Island, Brazil","v","Lives only on one small island, where it hunts migrating birds."],
-   ["Lachesis muta",73840,"South American Bushmaster","Amazon and Atlantic forests","v","The longest viper in the Americas; lays eggs."],
-   ["Bothriechis schlegelii",30844,"Eyelash Viper","Northwestern South America","v","Named for the raised scales above its eyes. Central American populations were recently split off as separate species."],
-   ["Dispholidus typus",30358,"Boomslang","Sub-Saharan Africa","v","A rear-fanged tree snake whose venom can cause fatal bleeding."],
-   ["Thelotornis capensis",28334,"Savanna Twig Snake","Southern Africa","v","Rear-fanged and dangerous; holds still like a twig in branches."],
-   ["Rhabdophis tigrinus",28829,"Tiger Keelback","East Asia","v","Rear-fanged and dangerous; also stores toad toxins in neck glands."],
-   ["Chrysopelea paradisi",27214,"Paradise Flying Snake","Southeast Asia","m","Glides between trees by flattening its body."],
-   ["Ahaetulla prasina",30187,"Oriental Whipsnake","South and Southeast Asia","m","Has keyhole-shaped pupils that give it forward-facing vision."],
-   ["Boiga dendrophila",27623,"Mangrove Snake","Southeast Asia","m","Glossy black with narrow yellow bands; lives in lowland forests."],
-   ["Boiga irregularis",27686,"Brown Tree Snake","Australasia","m","Accidentally brought to Guam, where it wiped out most native forest birds."],
-   ["Erpeton tentaculatum",30164,"Tentacled Snake","Southeast Asia","m","Two tentacles on its snout help it sense fish in murky water."],
-   ["Langaha madagascariensis",29750,"Malagasy Leaf-nosed Snake","Madagascar","m","Males have a pointed nose; females have a leaf-shaped one."],
-   ["Hydrodynastes gigas",29904,"False Water Cobra","South America","m","Flattens its neck like a cobra when threatened."],
-   ["Heterodon platirhinos",29925,"Eastern Hognose Snake","Eastern North America","h","Bluffs like a cobra, then plays dead with its tongue out."],
-   ["Dasypeltis scabra",26717,"Rhombic Egg-eater","Africa","h","Swallows whole eggs and cracks them with spines in its throat."],
-   ["Eunectes murinus",32213,"Green Anaconda","South America","h","The heaviest snake in the world."],
-   ["Eunectes notaeus",100714,"Yellow Anaconda","Southern South America","h","A smaller anaconda of the Pantanal wetlands."],
-   ["Boa constrictor",32093,"Boa Constrictor","South America","h","Kills by constriction, which stops blood flow in its prey."],
-   ["Corallus caninus",32087,"Emerald Tree Boa","Amazon Basin","h","Rests draped over a branch; babies are red or orange."],
-   ["Epicrates cenchria",32237,"Brazilian Rainbow Boa","South America","h","Its scales shimmer with rainbow colours in sunlight."],
-   ["Sanzinia madagascariensis",559131,"Madagascar Tree Boa","Madagascar","h","One of the few boas found outside the Americas."],
-   ["Lichanura trivirgata",236842,"Rosy Boa","Southwestern United States and Mexico","h","A slow, gentle desert boa."],
-   ["Charina bottae",243962,"Northern Rubber Boa","Western North America","h","Rolls into a ball and shows its blunt tail like a fake head."],
-   ["Malayopython reticulatus",491869,"Reticulated Python","Southeast Asia","h","The longest snake in the world."],
-   ["Python bivittatus",238252,"Burmese Python","Southeast Asia","h","An invasive population now lives in the Florida Everglades."],
-   ["Python regius",32158,"Ball Python","West and Central Africa","h","Curls into a tight ball when threatened."],
-   ["Python sebae",32152,"African Rock Python","Sub-Saharan Africa","h","Africa's largest snake."],
-   ["Morelia viridis",1048277,"Green Tree Python","New Guinea and northern Australia","h","Babies are yellow or red and turn green as they grow."],
-   ["Morelia spilota",50238,"Carpet Python","Australia and New Guinea","h","Often lives in roofs and sheds, eating rats."],
-   ["Aspidites melanocephalus",32127,"Black-headed Python","Northern Australia","h","Eats other reptiles, including venomous snakes."],
-   ["Pantherophis guttatus",73887,"Corn Snake","Southeastern United States","h","One of the most popular pet snakes."],
-   ["Pantherophis obsoletus",73888,"Western Ratsnake","Central United States","h","A strong climber that raids bird nests."],
-   ["Lampropeltis getula",29813,"Eastern Kingsnake","Eastern United States","h","Eats other snakes, including venomous ones, and resists their venom."],
-   ["Lampropeltis californiae",146199,"California Kingsnake","Western United States and Mexico","h","Comes in banded and striped forms."],
-   ["Lampropeltis triangulum",515419,"Eastern Milk Snake","Eastern North America","h","A harmless snake once believed to drink milk from cows."],
-   ["Drymarchon couperi",30334,"Eastern Indigo Snake","Southeastern United States","h","The longest native snake in the United States."],
-   ["Pituophis catenifer",29044,"Gopher Snake","Western North America","h","Hisses and shakes its tail to imitate a rattlesnake."],
-   ["Thamnophis sirtalis",28362,"Common Garter Snake","North America","h","Gathers by the thousands in winter dens in Manitoba."],
-   ["Opheodrys aestivus",29200,"Rough Green Snake","Eastern United States","h","A slim green snake that eats mostly insects and spiders."],
-   ["Diadophis punctatus",26575,"Ring-necked Snake","North America","h","Curls its tail to show a bright orange or red underside."],
-   ["Natrix natrix",966787,"Grass Snake","Europe","h","Plays dead and releases a foul smell when handled."],
-   ["Zamenis longissimus",74009,"Aesculapian Snake","Europe","h","The snake on the Rod of Asclepius, symbol of medicine."],
-   ["Coronella austriaca",26904,"Smooth Snake","Europe","h","A secretive constrictor that eats mainly lizards."],
-   ["Elaphe climacophora",68339,"Japanese Ratsnake","Japan","h","Japan's largest native snake; often lives around houses."],
-   ["Elaphe taeniura",558884,"Beauty Ratsnake","East and Southeast Asia","h","Some populations live in caves and hunt bats."],
-   ["Gonyosoma oxycephalum",29992,"Red-tailed Green Ratsnake","Southeast Asia","h","A bright green tree snake with a grey or brown tail."],
-   ["Spilotes pullatus",28627,"Tiger Ratsnake","Central and South America","h","Inflates its throat and vibrates its tail when cornered."],
-   ["Leptophis ahaetulla",29688,"Parrot Snake","Central and South America","m","Gapes its mouth wide as a threat display."],
-   ["Xenopeltis unicolor",32407,"Sunbeam Snake","Southeast Asia","h","Its scales flash with rainbow iridescence."],
-   ["Acrochordus javanicus",26179,"Javan File Snake","Southeast Asia","h","Almost fully aquatic, with loose, rough skin."],
-   ["Eryx colubrinus",32208,"Kenyan Sand Boa","East and Northeast Africa","h","Spends most of its life buried in sand, ambushing prey from below."],
-   ["Indotyphlops braminus",539844,"Brahminy Blindsnake","Worldwide (introduced)","h","All-female; spread around the world in plant pots."]],
-  fix:{"Oxyuranus microlepidotus":["https://inaturalist-open-data.s3.amazonaws.com/photos/156057643/medium.jpg","(c) Scott Eipper, some rights reserved (CC BY-NC)"],"Pseudocerastes urarachnoides":["https://inaturalist-open-data.s3.amazonaws.com/photos/142575768/medium.jpeg","(c) hossein_nabizadeh, some rights reserved (CC BY-NC)"],"Bothriechis schlegelii":["https://inaturalist-open-data.s3.amazonaws.com/photos/330979429/medium.jpg","(c) Ramón David Ruiz Correa - @rada.birding, some rights reserved (CC BY-NC)"],"Protobothrops flavoviridis":["https://static.inaturalist.org/photos/115034322/medium.jpg","(c) Patrick Davis, all rights reserved, uploaded by Patrick Davis"],"Rhabdophis tigrinus":["https://static.inaturalist.org/photos/750426583/medium.jpg","(c) YUKI, all rights reserved"],"Elaphe climacophora":["https://static.inaturalist.org/photos/10523550/medium.jpg","(c) Lou Boyer, all rights reserved"]}}
+  note:"A hand-picked list of 300 notable snakes from every continent with snakes. Photos and record counts load live from iNaturalist.",
+  // The species list is in world.js.
+  list:window.WORLD_LIST||[],
+  fix:{"Oxyuranus microlepidotus":["https://inaturalist-open-data.s3.amazonaws.com/photos/156057643/medium.jpg","(c) Scott Eipper, some rights reserved (CC BY-NC)"],"Pseudocerastes urarachnoides":["https://inaturalist-open-data.s3.amazonaws.com/photos/142575768/medium.jpeg","(c) hossein_nabizadeh, some rights reserved (CC BY-NC)"],"Bothriechis schlegelii":["https://inaturalist-open-data.s3.amazonaws.com/photos/330979429/medium.jpg","(c) Ramón David Ruiz Correa - @rada.birding, some rights reserved (CC BY-NC)"],"Protobothrops flavoviridis":["https://static.inaturalist.org/photos/115034322/medium.jpg","(c) Patrick Davis, all rights reserved, uploaded by Patrick Davis"],"Rhabdophis tigrinus":["https://static.inaturalist.org/photos/750426583/medium.jpg","(c) YUKI, all rights reserved"],"Elaphe climacophora":["https://static.inaturalist.org/photos/10523550/medium.jpg","(c) Lou Boyer, all rights reserved"],"Naja mossambica":["https://inaturalist-open-data.s3.amazonaws.com/photos/106135432/medium.jpeg","(c) Joubert Heymans, some rights reserved (CC BY-NC-ND), uploaded by Joubert Heymans"],"Naja oxiana":["https://inaturalist-open-data.s3.amazonaws.com/photos/290585287/medium.jpg","(c) Leonid A. Neymark, some rights reserved (CC BY-NC), uploaded by Leonid A. Neymark"],"Bungarus multicinctus":["https://inaturalist-open-data.s3.amazonaws.com/photos/706047215/medium.jpg","(c) 藜梓柠, some rights reserved (CC BY-NC), uploaded by 藜梓柠"],"Laticauda semifasciata":["https://inaturalist-open-data.s3.amazonaws.com/photos/41526769/medium.jpeg","(c) Vinh Le, some rights reserved (CC BY-NC), uploaded by Vinh Le"],"Protobothrops mucrosquamatus":["https://inaturalist-open-data.s3.amazonaws.com/photos/706050708/medium.jpg","(c) 藜梓柠, some rights reserved (CC BY-NC), uploaded by 藜梓柠"],"Crotalus catalinensis":["https://static.inaturalist.org/photos/28363518/medium.jpg","(c) Erandi, all rights reserved, uploaded by Erandi"],"Sistrurus catenatus":["https://static.inaturalist.org/photos/412613292/medium.jpg","(c) Benjamin Genter, all rights reserved"],"Agkistrodon bilineatus":["https://static.inaturalist.org/photos/29213966/medium.jpg","(c) Matthieu Berroneau, all rights reserved"],"Porthidium nasutum":["https://inaturalist-open-data.s3.amazonaws.com/photos/339348793/medium.jpg","(c) Alex Figueroa, some rights reserved (CC BY-NC-SA)"],"Metlapilcoatlus mexicanus":["https://static.inaturalist.org/photos/171020026/medium.jpg","(c) Luis Herrera Hn, all rights reserved, uploaded by Luis Herrera Hn"],"Epicrates maurus":["https://static.inaturalist.org/photos/64743/medium.JPG","(c) Esteban Alzate Basto, all rights reserved, uploaded by Esteban Alzate Basto"],"Acrantophis madagascariensis":["https://static.inaturalist.org/photos/1335168/medium.JPG","(c) Paul Freed, all rights reserved, uploaded by Paul Freed"],"Morelia bredli":["https://inaturalist-open-data.s3.amazonaws.com/photos/114680694/medium.jpg","(c) Adriana Labate, some rights reserved (CC BY-NC), uploaded by Adriana Labate"],"Lampropeltis zonata":["https://static.inaturalist.org/photos/505474416/medium.jpg","(c) Jake Scott, all rights reserved, uploaded by Jake Scott"],"Trimorphodon lambda":["https://static.inaturalist.org/photos/23517421/medium.jpg","(c) Michael Jacobi, all rights reserved, uploaded by Michael Jacobi"],"Clelia clelia":["https://static.inaturalist.org/photos/111641153/medium.jpg","(c) Marllus Rafael Almeida, all rights reserved, uploaded by Marllus Rafael Almeida"],"Rhamphiophis oxyrhynchus":["https://inaturalist-open-data.s3.amazonaws.com/photos/4402723/medium.jpg","(c) ONG OeBenin, some rights reserved (CC BY-NC), uploaded by ONG OeBenin"],"Leioheterodon madagascariensis":["https://static.inaturalist.org/photos/178992287/medium.jpg","(c) Len deBeer, all rights reserved, uploaded by Len deBeer"],"Madagascarophis colubrinus":["https://static.inaturalist.org/photos/41948299/medium.jpg","(c) Chien Lee, all rights reserved, uploaded by Chien Lee"],"Oligodon purpurascens":["https://static.inaturalist.org/photos/22994160/medium.jpeg","(c) saktyari, all rights reserved, uploaded by saktyari"],"Ahaetulla nasuta":["https://static.inaturalist.org/photos/28594493/medium.jpg","(c) Ingeborg van Leeuwen, all rights reserved"],"Fowlea piscator":["https://inaturalist-open-data.s3.amazonaws.com/photos/169436674/medium.jpg","(c) David Raju, some rights reserved (CC BY-NC), uploaded by David Raju"]}}
 };
 // Wrong answers come from the same snake group. Groups follow iNaturalist families and subfamilies (taxon ids), checked in this order.
 const GROUP_IDS=[[30667,"viper"],[30403,"elapid"],[32080,"boa"],[67532,"boa"],[32288,"boa"],[329232,"boa"],[32404,"boa"],
@@ -444,13 +346,13 @@ function groupOf(t){
 }
 // Extra photos: each species rotates through its main photo and up to 3 more of iNaturalist's featured photos.
 // These photo ids were checked by eye on 2026-11-30 and are skipped because the snake is hard to see (dark, tiny, hidden, or in a hand).
-const PHOTO_BLOCK=new Set([333482594,466901438,592517162,27392802,400119819,7957709,90011513,54575531,54423754,261379052,353869147,9079937,26540118,4160849,212744485,17860136,12887219,17860115,607062543,9426557,347597586,88138654,13532777,28429183,695992418,271154832,58910256,617738833,3807396,22740391,63760585,82816,769176030,769175978,93728375,13251530,23675284,17587198,12489911,167746,354243,364832052,284784160,65461,167386761,113823254,553874470,245544715,28876972,109052751,57780204,256925691,358997268,161878261,1714972,329036847,499766090,104336187,609144222,2255700,189230512,73616911,14522928,25674,105847966,248600702,310099218,546363815,339235118,61319205,174779256,139174501,204117463,62780399,57962916,57962935,601047684,45177215,7385462,11924781,10461857,77581998,30062510,791462,17020713,67398841,430514699,105812453,11751102,63404594,6211575,161992901,115178833,601203660,111173580,14170358,175659310,351256285,308569627,32953388,178282173,151063698,379579824,18776990,419362153,108043934,236437222,40461247,27600346,637491157,17446392,444805499,82629,20928731,325203714,161879321,21325985,19295085,35973859,13937562,46118870,142468,658390502,293946159,268418863,178761660,601180393,601180417,7472555,34395554,301176176,26906415,14270286,186181675,380046165,40396786,108891523,51727,23173579,23173598,459391708,31455593,181672,179795,635649,210101103,407635418,93605463,407635588,52368662,45725646,506301,636714,194915068,13717924,720568,35975254]);
+const PHOTO_BLOCK=new Set([25674,34468,51727,59100,65461,77278,82629,82816,142468,167746,168547,179795,181672,313046,354243,369353,506301,549345,635649,636714,701595,720568,728229,791462,969649,1417770,1714972,1851791,2090549,2090550,2255700,2335054,2631466,2823494,3807396,4160849,4483127,5264141,5276420,6211575,6656914,7385462,7472555,7957709,9079937,9426557,10461857,10559700,11146269,11751102,11924781,12066533,12489911,12887219,13121398,13251530,13532777,13717924,13937562,14170358,14270286,14522928,14985904,15003384,17020713,17332003,17446392,17587198,17860115,17860136,18732706,18776990,19295085,20928731,21325985,22740391,22776471,23173579,23173598,23675284,25780088,26540118,26906415,27392802,27600346,27605560,28429183,28876972,30062510,30098725,31455593,31586035,31647182,32953388,33478420,34395554,35377742,35973859,35975254,38742167,38982503,40396786,40461247,43570944,45177215,45725646,46118870,47562652,50579073,51792254,52368662,54423754,54575531,55133681,57780204,57962916,57962935,58755498,58910256,59313019,59381754,61198203,61319205,61864492,62780399,63404594,63760585,67398841,70367576,70420687,73616911,77581998,86709941,88138654,88479353,90011513,90415814,93605463,93728375,99471184,101884869,104336187,105812453,105847966,106355220,107403527,108043934,108891523,109052751,109876787,111173580,113823254,115178833,131830041,137269469,137977570,139174501,142321340,151063698,161878261,161879321,161992901,167386761,170397880,172692743,174779256,175659310,178282173,178761660,181296629,186181675,189230512,190682622,194915068,204117463,206636536,206828144,210101103,212744485,220878022,231388109,232946234,236437222,245544715,248600702,250269178,252370305,255244011,256925691,258509372,260169785,261379052,264495776,268418863,271154832,284784160,293946159,297873066,299730325,301176176,308569627,310099218,317939821,324190499,325203714,329036847,329146073,333482594,339235118,341780946,347597586,351256285,353869147,358997268,364832052,370166337,379579824,380046165,400119819,407635418,407635588,419362153,424447180,430514699,444805499,455793789,459391708,466901438,499766090,506934771,546363815,550276671,553874470,591185239,591380353,592517162,601047684,601180393,601180417,601203660,607062543,609144222,613051900,617738833,637491157,658390502,681734238,695992418,702774038,724478411,753256268,769175978,769176030,769200794]);
 const MAX_EXTRA=3;
 function extraPhotos(t,s){
  if(s.fixed||!t.taxon_photos)return;
  for(const tp of t.taxon_photos.slice(0,MAX_EXTRA+1)){
   const p=tp.photo;
-  if(!p||p.id===s.pid||PHOTO_BLOCK.has(p.id)||!p.medium_url||s.photos.length>MAX_EXTRA)continue;
+  if(!p||p.id===s.pid||PHOTO_BLOCK.has(p.id)||!p.medium_url||s.photos.length>MAX_EXTRA||s.photos.some(x=>x.img===p.medium_url))continue;
   s.photos.push({img:p.medium_url,big:p.medium_url.replace("/medium.","/large."),credit:p.attribution||"iNaturalist"});
  }
 }
@@ -460,7 +362,7 @@ function loadMist(k){try{return JSON.parse(localStorage.getItem(mkey(k))||"{}")|
 function saveMist(k,m){try{localStorage.setItem(mkey(k),JSON.stringify(m))}catch(e){}}
 // Weighted shuffle (Efraimidis–Spirakis): species with more mistakes tend to come first.
 function weighted(list,m){return list.map(s=>[Math.random()**(1/(1+2*(m[s.sci]||0))),s]).sort((a,b)=>b[0]-a[0]).map(x=>x[1])}
-const GROUP_LABEL={viper:"a viper",elapid:"an elapid (cobra, mamba, krait or coral snake family)",sea:"a sea snake",boa:"a boa or python",blind:"a blind snake",dipsadine:"a colubrid",colubrine:"a colubrid",natricine:"a colubrid",colubrid:"a colubrid"};
+const GROUP_LABEL={viper:"a viper",elapid:"an elapid (cobra, mamba, krait or coral snake family)",sea:"a sea snake",boa:"a boa or python",blind:"a blind snake",dipsadine:"a colubrid",colubrine:"a colubrid",natricine:"a colubrid",colubrid:"a colubrid or related typical snake"};
 const idOf=s=>(window.SNAKE_ID||{})[s.sci]||"";
 // Why the answer is right, and how it differs from the one picked.
 function explain(right,pickd){
@@ -553,7 +455,7 @@ async function pick(key){
   if(country!==key)return;
   pool=cache[key].list;
   if(pool.length<4)throw 0;
-  setHero(C.list?`${pool.length} iconic snakes from around the world.`:`${cache[key].total} snake species recorded in ${C.name}.`);
+  setHero(C.list?`${pool.length} notable snakes from around the world.`:`${cache[key].total} snake species recorded in ${C.name}.`);
   $("go").disabled=false;
   renderMist();
   loadExtras(key);
