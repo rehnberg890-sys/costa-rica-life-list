@@ -165,6 +165,19 @@ body.playing .note{display:none}
 .badge.won b{color:var(--lamp)}
 .badge.won i{background:var(--lamp)}
 .badge:hover{border-color:var(--line)}
+.globe{max-width:440px;margin:10px auto 0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.globe svg{display:block;width:100%;height:auto}
+.globe .sea{fill:#122c33;stroke:var(--line);stroke-width:1}
+.globe .grat{fill:none;stroke:#ffffff14;stroke-width:.6;pointer-events:none}
+.globe .land{stroke:#0e1b1d;stroke-width:.6;stroke-linejoin:round}
+.globe .sel{stroke:var(--lamp);stroke-width:2.5;filter:brightness(1.45)}
+.globe .sea.sel{fill:#1f4f5c!important;filter:none}
+.globe .bad{fill:#6b2a27!important}.globe .sea.bad{fill:#3a1d1c!important}
+.globe .good{fill:#3f9a5a!important;stroke:var(--moss)}.globe .sea.good{fill:#1f4a3a!important}
+.grow{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:10px;flex-wrap:wrap}
+#gsel{font:600 22px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}
+.gz{min-width:48px;padding:6px 0;font-size:22px}
+#glistbox .btn{min-height:40px;padding:6px 12px;font-size:15px}
 #regline{margin-top:8px;padding:8px 12px;border-radius:12px;background:var(--leaf);font-weight:700}
 #regline.ok{color:var(--moss)}#regline.no{color:var(--coral)}
 .install{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;margin-bottom:14px;padding:12px 14px;border-radius:14px;background:#2b2a1a;border:1px solid #4a4020;font-size:15px}
@@ -231,7 +244,7 @@ body.playing .note{display:none}
 
   <div class="block hide" id="regblock">
    <h2>Where in the world?</h2>
-   <p>First pick the region the snake comes from, then name the species. Uses the difficulty and number of snakes above.</p>
+   <p>See a snake, then find where it lives on a spinning globe. Its name shows once you tap the right region. Uses the number of snakes above.</p>
    <button class="btn" id="goreg" disabled>Start region game</button>
   </div>
 
@@ -263,6 +276,12 @@ body.playing .note{display:none}
   <div class="row life" id="life"></div>
   <div class="hide" id="hint" aria-live="polite"></div>
   <div class="hide" id="regline" aria-live="polite"></div>
+  <div class="hide" id="globewrap">
+   <div class="globe" id="globe"></div>
+   <div class="grow"><span id="gsel" aria-live="polite">Tap a region on the globe</span><button class="btn" id="gcheck" disabled>Check</button></div>
+   <div class="grow"><button class="btn alt gz" id="gin" aria-label="Zoom in">+</button><button class="btn alt gz" id="gout" aria-label="Zoom out">−</button><button class="linkbtn" id="glist">List of regions</button><button class="linkbtn" id="gshow">Show me</button></div>
+   <div class="row hide" id="glistbox" style="margin-top:8px"></div>
+  </div>
   <div class="choices" id="choices"></div>
   <div id="result"></div>
  </section>
@@ -276,6 +295,9 @@ body.playing .note{display:none}
 <div id="fx" aria-live="polite"></div>
 <script src="ids.js"></script>
 <script src="world.js"></script>
+<script defer src="vendor/d3.min.js"></script>
+<script defer src="vendor/topojson-client.min.js"></script>
+<script defer src="world-map.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -631,9 +653,10 @@ function start(){
 function startReg(){
  readSettings();
  const v=(document.querySelector('input[name="len"]:checked')||{}).value||"10";
+ timerSec=0; // the region game has no timer
  const list=pool.filter(s=>s.reg&&s.reg.length);
  const n=v==="all"?list.length:Math.min(+v,list.length);
- begin(weighted(list,loadMist(country)).slice(0,n),{reg:true});
+ begin(weighted(list,loadMist("world-regions")).slice(0,n),{reg:true});
 }
 function startDaily(){
  if(!pool.length)return;
@@ -691,30 +714,116 @@ function startClock(tok){
 }
 function stopClock(){clearInterval(tick);tick=null;cancelAnimationFrame(raf)}
 
-// Region game, step 1: four regions, the snake's main region plus three it does not live in.
-function regionOpts(s){
- const others=Object.keys(REGIONS).filter(r=>!s.reg.includes(r));
- const near=diff==="easy"?[]:shuffle((NEAR[s.reg[0]]||[]).filter(r=>others.includes(r)));
- const picks=[...near.slice(0,diff==="hard"?3:1)];
- for(const r of shuffle(others))if(picks.length<3&&!picks.includes(r))picks.push(r);
- return shuffle([s.reg[0],...picks]);
+// Region game: the photo only, no names. Turn the globe, tap the region where the snake lives, then Check.
+// Wrong guesses turn red and she tries again; the name shows once the region is right (or after "Show me").
+const RCOL={na:"#557a4a",ca:"#3d8466",sa:"#6b8a3c",eu:"#5f7489",me:"#a68b52",af:"#9a6a3e",sas:"#8c6378",eas:"#6d6496",sea:"#3f8288",au:"#a8714c",x:"#3b4a4c"};
+const TRY_PTS=[150,100,60,30];
+let G=null,gTries=0;
+function globe(){
+ if(G)return G;
+ if(!window.d3||!window.topojson||!window.WORLD_MAP)return null;
+ const T=window.WORLD_MAP,geoms=T.objects.countries.geometries;
+ const shapes=Object.keys(RCOL).map(r=>({r,geo:topojson.merge(T,geoms.filter(g=>g.properties.r===r))}));
+ const proj=d3.geoOrthographic().clipAngle(90).precision(.4),path=d3.geoPath(proj),grat=d3.geoGraticule10();
+ const el=$("globe");
+ el.innerHTML=`<svg viewBox="0 0 400 400" role="img" aria-label="Globe. Drag to turn it. Tap a region to select it."><path class="sea" data-r="oc"></path><path class="grat"></path>${shapes.map(s=>`<path class="land" data-r="${s.r}" style="fill:${RCOL[s.r]}"></path>`).join("")}</svg>`;
+ const svg=el.querySelector("svg"),sea=svg.querySelector(".sea"),gr=svg.querySelector(".grat"),lands=[...svg.querySelectorAll(".land")];
+ let rot=[-15,-12],zoom=1,frame=0;
+ G={sel:null,wrong:new Set(),good:new Set(),
+  draw(){proj.scale(188*zoom).translate([200,200]).rotate(rot);sea.setAttribute("d",path({type:"Sphere"}));gr.setAttribute("d",path(grat));lands.forEach((pth,k)=>pth.setAttribute("d",path(shapes[k].geo)||""));G.paint()},
+  paint(){[sea,...lands].forEach(pth=>{const r=pth.dataset.r;pth.classList.toggle("sel",G.sel===r);pth.classList.toggle("bad",G.wrong.has(r));pth.classList.toggle("good",G.good.has(r))})},
+  reset(){G.sel=null;G.wrong.clear();G.good.clear();zoom=1;G.draw()},
+  zoomBy(f){zoom=Math.max(1,Math.min(5,zoom*f));G.draw()},
+  show(rs){const s=shapes.find(x=>x.r===rs[0]);if(s&&rs[0]!=="oc"){const c=d3.geoCentroid(s.geo);rot=[-c[0],-c[1]]}G.draw()}};
+ let down=null;
+ svg.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY,rot:rot.slice(),moved:false};svg.setPointerCapture(e.pointerId)});
+ svg.addEventListener("pointermove",e=>{
+  if(!down)return;
+  const dx=e.clientX-down.x,dy=e.clientY-down.y;
+  if(Math.hypot(dx,dy)>6)down.moved=true;
+  if(!down.moved)return;
+  const k=400/svg.getBoundingClientRect().width*0.3/zoom;
+  rot=[down.rot[0]+dx*k,Math.max(-75,Math.min(75,down.rot[1]-dy*k))];
+  cancelAnimationFrame(frame);frame=requestAnimationFrame(G.draw);
+ });
+ const up=e=>{
+  if(!down)return;const d=down;down=null;
+  if(d.moved||e.type==="pointercancel")return;
+  svg.releasePointerCapture&&svg.releasePointerCapture(e.pointerId);
+  const hit=document.elementFromPoint(e.clientX,e.clientY);
+  const r=hit&&hit.closest&&hit.closest("[data-r]")?hit.closest("[data-r]").dataset.r:null;
+  if(r)selectRegion(r);
+ };
+ svg.addEventListener("pointerup",up);svg.addEventListener("pointercancel",up);
+ svg.addEventListener("wheel",e=>{e.preventDefault();G.zoomBy(e.deltaY<0?1.2:1/1.2)},{passive:false});
+ return G;
 }
-function showRegions(){
- phase=1;regPicked=null;
- const ro=regionOpts(cur);
- $("choices").innerHTML=ro.map(r=>`<button><b>${esc(REGIONS[r])}</b></button>`).join("");
- [...$("choices").children].forEach((b,k)=>b.onclick=()=>pickRegion(ro[k],b));
- $("life").classList.add("hide");
- $("regline").className="";$("regline").textContent="Step 1 of 2: where is this snake from?";
-}
-function pickRegion(r,btn){
+const RNAME=r=>r==="x"?"Antarctica":REGIONS[r];
+function selectRegion(r){
  if(locked||phase!==1)return;
- regPicked=r;regRight=!!r&&cur.reg.includes(r);
- if(regRight){regScore++;points+=50;setHud()}
- $("regline").className=regRight?"ok":"no";
- $("regline").textContent=regRight?`✓ ${REGIONS[r]}, +50 points. Step 2 of 2: which snake is it?`:`✗ ${r?"Not "+REGIONS[r]+". ":""}It lives in ${regNames(cur)}. Step 2 of 2: which snake is it?`;
+ G.sel=r;G.paint();
+ $("gsel").textContent=RNAME(r);
+ $("gcheck").disabled=false;
+}
+function showGlobe(){
+ phase=1;gTries=0;regRight=false;
+ $("choices").innerHTML="";$("choices").classList.add("hide");
+ $("life").classList.add("hide");$("globewrap").classList.remove("hide");
+ $("glistbox").classList.add("hide");
+ const g=globe();
+ if(!g){$("globe").innerHTML=`<p class="msg">The globe did not load. Use the list of regions.</p>`;$("glistbox").classList.remove("hide")}
+ else g.reset();
+ $("gsel").textContent="Tap a region on the globe";$("gcheck").disabled=true;$("gshow").disabled=false;
+ $("regline").className="";$("regline").textContent="Where does this snake live? Turn the globe, tap its region, then Check.";
+ $("glistbox").innerHTML=[...Object.keys(REGIONS),"x"].map(r=>`<button class="btn alt" data-r="${r}">${esc(RNAME(r))}</button>`).join("");
+ [...$("glistbox").children].forEach(b=>b.onclick=()=>{if(G){selectRegion(b.dataset.r);G.show([b.dataset.r])}else{selectRegion2(b.dataset.r)}});
+}
+function selectRegion2(r){if(locked||phase!==1)return;$("gsel").textContent=RNAME(r);$("gcheck").disabled=false;$("gcheck").dataset.r=r}
+function checkRegion(){
+ if(locked||phase!==1)return;
+ const r=G?G.sel:$("gcheck").dataset.r;if(!r)return;
+ if(cur.reg.includes(r)){regionDone(false);return}
+ gTries++;
+ if(G){G.wrong.add(r);G.sel=null;G.paint()}
+ $("gcheck").disabled=true;$("gsel").textContent="Tap another region";
+ $("regline").className="no";
+ $("regline").textContent=r==="x"?"✗ No snakes live in Antarctica. Try again.":`✗ Not ${REGIONS[r]}. Try again.`;
  $("sr").textContent=$("regline").textContent;
- showSpecies();
+}
+function regionDone(gaveUp){
+ locked=true;phase=2;stopClock();applyReveal(1);
+ const first=!gaveUp&&gTries===0;
+ regRight=!gaveUp;
+ const gained=gaveUp?0:TRY_PTS[Math.min(gTries,3)];
+ if(first){score++;streak++;best=Math.max(best,streak);regScore++;if(streak>=5&&streak%5===0)celebrate(`${streak} in a row!`)}
+ else{streak=0;missed.push(cur)}
+ points+=gained;marks+=first?"✓":"✗";setHud();
+ if(G){G.sel=null;cur.reg.forEach(r=>G.good.add(r));G.show(cur.reg)}
+ $("gcheck").disabled=true;$("gshow").disabled=true;
+ const m=loadMist("world-regions"),was=m[cur.sci]||0;
+ if(first){if(was>1)m[cur.sci]=was-1;else delete m[cur.sci]}else m[cur.sci]=Math.min(was+2,6);
+ saveMist("world-regions",m);
+ const cr=$("plate").querySelector(".credit");
+ if(cr)cr.outerHTML=`<a class="credit" href="${esc(cur.url)}" target="_blank" rel="noopener">${esc(cur.shown.credit)}</a>`;
+ const t=TAG[cur.v];
+ const head=gaveUp?"Here it is":first?`✓ Right on the first try, +${gained} points`:`✓ Found it after ${gTries+1} tries, +${gained} points`;
+ $("regline").className=gaveUp?"no":"ok";$("regline").textContent=`It lives in ${regNames(cur)}.`;
+ $("result").innerHTML=`<div class="card ${first?"":"wrong"}" id="card">
+  <p class="verdict">${esc(head)}</p>
+  <h2 translate="no">${esc(cur.en||cur.sci)}</h2>
+  <div class="sci" translate="no">${esc(cur.sci)}</div>
+  <span class="tag ${t[1]}">${t[0]}</span>
+  <div class="why"><p><b>Lives in:</b> ${esc(regNames(cur))} (${esc(cur.loc)}).</p></div>
+  ${idOf(cur)?`<div class="why"><p><b>Look for:</b> ${esc(idOf(cur))}</p></div>`:""}
+  ${cur.f?`<div class="why"><p>${esc(cur.f)}</p></div>`:""}
+  <div class="more"><a href="${esc(cur.url)}" target="_blank" rel="noopener">More photos and range map on iNaturalist</a> (${cur.obs.toLocaleString()} records ${esc(C.where)})</div>
+  <button class="btn next" id="next">${i+1<deck.length?"Next snake":"See results"}</button>
+ </div>`;
+ $("next").onclick=next;
+ $("sr").textContent=`${head}. ${main(cur)}. It lives in ${regNames(cur)}.`;
+ const card=$("card");
+ if(card.getBoundingClientRect().top>innerHeight*.55)card.scrollIntoView({behavior:reduceMotion()?"auto":"smooth",block:"start"});
+ $("next").focus({preventScroll:true});
 }
 function showSpecies(){
  phase=2;const opts=cur.opts;
@@ -744,7 +853,8 @@ function ask(){
  cur.opts=opts;
  $("hint").textContent="";$("hint").classList.add("hide");
  $("regline").classList.toggle("hide",!regMode);
- if(regMode)showRegions();else{phase=2;regPicked=null;showSpecies()}
+ $("globewrap").classList.toggle("hide",!regMode);$("choices").classList.toggle("hide",regMode);
+ if(regMode)showGlobe();else{phase=2;regPicked=null;showSpecies()}
  $("result").innerHTML="";
  $("qn").focus({preventScroll:true});
 }
@@ -769,7 +879,6 @@ function renderLife(){
 
 function answer(pickd,btn){
  if(locked)return;
- if(regMode&&phase===1){pickRegion(null,null)} // time ran out before a region was picked
  locked=true;
  const elapsed=qStart?(performance.now()-qStart)/1000:Infinity;
  stopClock();applyReveal(1);
@@ -814,7 +923,6 @@ function answer(pickd,btn){
   ${cur.en&&alt?`<div class="alt" translate="no" lang="${C.lang||"en"}">${esc(alt)}</div>`:""}
   <div class="sci" translate="no">${esc(cur.sci)}</div>
   <span class="tag ${t[1]}">${t[0]}</span>
-  ${regMode?`<div class="why"><p><b>Lives in:</b> ${esc(regNames(cur))} (${esc(cur.loc)}). ${regRight?"You got the region.":regPicked?`You picked ${esc(REGIONS[regPicked])}.`:""}</p></div>`:""}
   ${explain(right,pickd)}
   ${cur.f?`<div class="why"><p>${esc(cur.f)}</p></div>`:""}
   <div class="more"><a href="${esc(cur.url)}" target="_blank" rel="noopener">More photos and range map on iNaturalist</a> (${cur.obs.toLocaleString()} records ${esc(C.where)})</div>
@@ -854,7 +962,7 @@ function finish(){
    <div class="row" style="justify-content:center"><button class="btn" id="copy">Share my result</button></div><textarea id="sharetxt" class="share hide" readonly rows="4" aria-label="Result to copy"></textarea>`;
  }
  $("over").innerHTML=`<div class="end"><div class="big" tabindex="-1" id="bigscore">${score}/${deck.length}</div><p><b>${msg}</b> ${points.toLocaleString()} points. Best streak: ${best}.</p>
-  ${regMode?`<p>Regions right: ${regScore}/${deck.length}.</p>`:""}
+  ${regMode?`<p>Right on the first try: ${regScore}/${deck.length}.</p>`:""}
   ${dailyNote}
   ${missed.length?`<div class="missed"><b>Review these (${missed.length}):</b><ul>${missed.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener" translate="no">${esc(main(s))}</a>, <em translate="no">${esc(s.sci)}</em></li>`).join("")}</ul></div>`:""}
   <div class="row" style="justify-content:center">${missed.length?`<button class="btn" id="retry">Retry the ones I missed</button>`:""}<button class="btn ${missed.length||daily?"alt":""}" id="again">${regMode?"New region round":"New free-play round"}</button><button class="btn alt" id="opts">Back to start</button></div></div>`;
@@ -915,6 +1023,10 @@ const fromHash=()=>Object.keys(COUNTRIES).find(k=>COUNTRIES[k].hash===location.h
 window.addEventListener("hashchange",()=>{const k=fromHash();if(k!==country&&!$("start").classList.contains("hide"))pick(k)});
 $("go").onclick=start;
 $("goreg").onclick=startReg;
+$("gcheck").onclick=checkRegion;
+$("gshow").onclick=()=>{if(!locked&&phase===1)regionDone(true)};
+$("gin").onclick=()=>G&&G.zoomBy(1.5);$("gout").onclick=()=>G&&G.zoomBy(1/1.5);
+$("glist").onclick=()=>$("glistbox").classList.toggle("hide");
 // iPhone/iPad Safari: suggest Add to Home Screen until hidden. Not shown once it runs as an app.
 {
  const standalone=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
