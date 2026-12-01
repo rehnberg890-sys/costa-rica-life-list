@@ -491,10 +491,11 @@ let dailyDate=null,dailyFirst=false,marks="";
 const REVEAL_SEC=10;
 const reduceMotion=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Daily 10. A new set starts at midnight UTC (the same moment everywhere). Daily #1 is 1 December 2026.
+// Daily 10. A new set starts at midnight Japan time (UTC+9, no daylight saving). Daily #1 is 1 December 2026.
 // A shared result link carries its date (?d=YYYY-MM-DD), so the other person can play that exact set later.
 const EPOCH=Date.UTC(2026,11,1);
-const todayKey=()=>new Date().toISOString().slice(0,10);
+const JST=9*36e5;
+const todayKey=()=>new Date(Date.now()+JST).toISOString().slice(0,10);
 const dayNo=d=>Math.round((Date.parse(d+"T00:00:00Z")-EPOCH)/864e5)+1;
 const linkDay=(()=>{const d=new URLSearchParams(location.search).get("d");return d&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=todayKey()?d:null})();
 const playDay=()=>linkDay||todayKey();
@@ -504,7 +505,7 @@ function saveDaily(d,o){try{localStorage.setItem(dkey(d),JSON.stringify(o));retu
 const sectionName=()=>C.list?"World":C.name;
 const shareFor=(d,o)=>`Snake quiz Daily #${dayNo(d)}, ${sectionName()}: ${o.s}/${o.n} right, ${o.p.toLocaleString()} points${o.a<o.n?` (stopped after ${o.a})`:""}\n${o.m||""}\n${location.origin}${location.pathname}?d=${d}#${C.hash}`;
 function untilReset(){
- const next=new Date();next.setUTCHours(24,0,0,0);
+ const next=new Date(Date.now()+JST);next.setUTCHours(24,0,0,0);next.setTime(next.getTime()-JST);
  const ms=next-Date.now(),h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);
  return `New snakes in ${h} h ${m} min (at ${next.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})} your time).`;
 }
