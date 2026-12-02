@@ -53,6 +53,12 @@ body.playing h1 small{display:none}
 .plate img{width:100%;height:100%;object-fit:contain;display:block;transform-origin:50% 50%}
 #plate img{transition:transform .35s ease}
 @media(prefers-reduced-motion:reduce){#plate img{transition:none}}
+.plate .pz{position:absolute;inset:0;transform-origin:0 0;will-change:transform}
+.plate{touch-action:pan-y}
+.plate.zoomed{touch-action:none;cursor:grab}
+.plate .zhint{position:absolute;left:8px;top:8px;font-size:13px;background:rgba(6,12,13,.72);color:#e7eee9;padding:3px 9px;border-radius:7px;pointer-events:none;animation:zfade 4s forwards}
+@keyframes zfade{0%,70%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.plate .zhint{animation:none;opacity:.9}}
 .plate .msg{position:absolute;inset:auto 16px 16px;color:var(--mist);text-align:center;font-size:15px}
 .plate .credit{position:absolute;right:8px;bottom:8px;max-width:75%;font-size:12px;background:rgba(6,12,13,.72);color:#e7eee9;padding:3px 9px;border-radius:7px;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 a.credit{text-decoration:underline}
@@ -1247,6 +1253,45 @@ function checkTyped(){
  answer(null,null,raw);
 }
 
+// Pinch-zoom and pan on the quiz photo (for snakes far away in the picture). Two fingers zoom, one finger pans
+// when zoomed, double-tap zooms in or back out. At normal size, one finger still scrolls the page.
+function pinchZoom(box,getWrap){
+ let s=1,x=0,y=0,st=null,lastTap=0,tap=null,drag=null;
+ const R=()=>box.getBoundingClientRect();
+ const apply=()=>{const w=getWrap();if(w)w.style.transform=s>1?`translate(${x}px,${y}px) scale(${s})`:"";box.classList.toggle("zoomed",s>1)};
+ const clamp=()=>{const r=R();s=Math.min(6,Math.max(1,s));if(s<1.02){s=1;x=y=0;return}x=Math.min(0,Math.max(r.width*(1-s),x));y=Math.min(0,Math.max(r.height*(1-s),y))};
+ const pt=t=>{const r=R();return [t.clientX-r.left,t.clientY-r.top]};
+ const snap=ts=>{const a=[...ts].slice(0,2).map(pt);st={s,x,y,a};if(a.length===2){st.d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1;st.c=[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2]}};
+ const zoomAt=(p,ns)=>{ns=Math.min(6,Math.max(1,ns));const k=ns/s;x=p[0]-(p[0]-x)*k;y=p[1]-(p[1]-y)*k;s=ns;clamp();apply()};
+ const skip=e=>!getWrap()||e.target.closest("a,button");
+ box.addEventListener("touchstart",e=>{if(skip(e))return;snap(e.touches);tap=e.touches.length===1?{p:pt(e.touches[0]),t:Date.now()}:null},{passive:true});
+ box.addEventListener("touchmove",e=>{
+  if(!st)return;const n=e.touches.length;
+  if(n>=2){
+   e.preventDefault();if(!st.d)snap(e.touches);tap=null;
+   const a=[...e.touches].slice(0,2).map(pt),d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),c=[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2];
+   const ns=Math.min(6,Math.max(1,st.s*d/st.d)),k=ns/st.s;s=ns;x=c[0]-(st.c[0]-st.x)*k;y=c[1]-(st.c[1]-st.y)*k;clamp();apply();
+  }else if(s>1){
+   e.preventDefault();const p=pt(e.touches[0]);x=st.x+p[0]-st.a[0][0];y=st.y+p[1]-st.a[0][1];clamp();apply();
+   if(tap&&Math.hypot(p[0]-tap.p[0],p[1]-tap.p[1])>10)tap=null;
+  }else if(tap){const p=pt(e.touches[0]);if(Math.hypot(p[0]-tap.p[0],p[1]-tap.p[1])>10)tap=null}
+ },{passive:false});
+ box.addEventListener("touchend",e=>{
+  if(e.touches.length){snap(e.touches);return}
+  if(tap&&Date.now()-tap.t<250){const now=Date.now();if(now-lastTap<320){zoomAt(tap.p,s>1?1:2.5);lastTap=0;e.preventDefault()}else lastTap=now}
+  st=null;tap=null;
+ },{passive:false});
+ ["gesturestart","gesturechange"].forEach(ev=>box.addEventListener(ev,e=>{if(getWrap())e.preventDefault()}));
+ // Mouse and trackpad: pinch on a trackpad (ctrl+wheel) or wheel while zoomed; drag to pan; double-click.
+ box.addEventListener("wheel",e=>{if(!getWrap()||(!e.ctrlKey&&s===1))return;e.preventDefault();const r=R();zoomAt([e.clientX-r.left,e.clientY-r.top],s*(e.deltaY<0?1.2:1/1.2))},{passive:false});
+ box.addEventListener("dblclick",e=>{if(skip(e))return;const r=R();zoomAt([e.clientX-r.left,e.clientY-r.top],s>1?1:2.5)});
+ box.addEventListener("mousedown",e=>{if(s>1&&!skip(e)){drag={m:[e.clientX,e.clientY],x,y};e.preventDefault()}});
+ addEventListener("mousemove",e=>{if(!drag)return;x=drag.x+e.clientX-drag.m[0];y=drag.y+e.clientY-drag.m[1];clamp();apply()});
+ addEventListener("mouseup",()=>{drag=null});
+ return {reset(){s=1;x=y=0;st=null;apply()}};
+}
+const PZ=pinchZoom($("plate"),()=>$("plate").querySelector(".pz"));
+
 // Reverse question: the name is shown; pick its photo from four (or six).
 function showReverse(tok){
  phase=2;regPicked=null;const opts=cur.opts;
@@ -1275,8 +1320,8 @@ function ask(){
  $("prog").style.width=(i/deck.length*100)+"%";
  $("qn").textContent=(gmMode==="time"?`Time attack: snake ${i+1}`:gmMode==="surv"?`Survival: snake ${i+1}`:`${daily?`Daily #${dayNo(dailyDate)}: `:chal?"Challenge: ":mixMode?"Mix-ups: ":lookMode?"Look-alikes: ":regMode?"Where in the world? ":""}${i+1} of ${deck.length}`);
  const ph=photoFor(cur);cur.shown=ph;
- $("plate").innerHTML=`<div class="msg">Loading photo…</div><img alt="Photo of the snake to identify" src="${esc(ph.big)}"><span class="credit">${esc(shortCredit(ph.credit))}</span>`;
- closeStep=0;closeAt=[30+Math.random()*40,30+Math.random()*40];
+ $("plate").innerHTML=`<div class="msg">Loading photo…</div><div class="pz"><img alt="Photo of the snake to identify" src="${esc(ph.big)}"></div>${i<2?`<span class="zhint">Pinch or double-tap to zoom</span>`:""}<span class="credit">${esc(shortCredit(ph.credit))}</span>`;
+ closeStep=0;closeAt=[30+Math.random()*40,30+Math.random()*40];PZ.reset();
  applyReveal(0);
  const im=$("plate").querySelector("img"),msg=$("plate").querySelector(".msg");
  im.onload=()=>{if(tok!==askTok)return;msg.remove();startClock(tok)};
